@@ -643,13 +643,16 @@ def ensure_session(
     username: str | None = None,
     password: str | None = None,
     anonymous: bool = False,
+    force_login: bool = False,
 ) -> LBoxdSession:
     """
     Return an authenticated or permanently anonymous LBoxdSession.
 
     Behavior:
     - If anonymous=True, do not inspect cookie_path or prompt for credentials.
-    - If a valid cookie file exists, load it.
+    - If a valid cookie file exists, load it unless force_login=True.
+    - force_login=True explicitly renews/replaces a saved login; supply credentials
+      or use auto=True for an interactive credential prompt.
     - Otherwise, if username and password are supplied, login via lb_login().
     - Otherwise, when auto=True, prompt for username/password.
     - Otherwise, raise.
@@ -660,15 +663,20 @@ def ensure_session(
     cookie_path = Path(cookie_path).expanduser()
 
     if anonymous:
+        if force_login:
+            raise ValueError("force_login cannot be combined with anonymous=True")
         if username is not None or password is not None:
             raise ValueError(
                 "username and password cannot be supplied when anonymous=True"
             )
         return LBoxdSession(json_path=cookie_path, anonymous=True)
 
+    if force_login and not auto and not (username and password):
+        raise ValueError("force_login requires username/password when auto=False")
+
     last_error: Exception | None = None
 
-    if cookie_path.exists():
+    if cookie_path.exists() and not force_login:
         try:
             return LBoxdSession(json_path=cookie_path, auto=False)
         except RuntimeError as exc:
@@ -702,6 +710,7 @@ def ensure_raw_session(
     username: str | None = None,
     password: str | None = None,
     anonymous: bool = False,
+    force_login: bool = False,
 ) -> requests.Session:
     """
     Return the active authenticated or primed anonymous raw curl_cffi session.
@@ -715,6 +724,7 @@ def ensure_raw_session(
         username=username,
         password=password,
         anonymous=anonymous,
+        force_login=force_login,
     )
     if anonymous:
         wrapper.prime_anonymous()
@@ -724,6 +734,9 @@ def ensure_raw_session(
 def get_signed_in_user(session: requests.Session | LBoxdSession) -> str:
     """
     Return the logged-in Letterboxd username.
+
+    Deprecated for wrapper callers: use ``session.signed_in_user``. Retained
+    for raw curl-session compatibility; no runtime warning is emitted.
 
     For LBoxdSession, prefer the validated/cached convenience property. For raw
     curl_cffi sessions, read the cookie directly. This keeps the helper safe for
@@ -745,6 +758,9 @@ def get_signed_in_user(session: requests.Session | LBoxdSession) -> str:
 def get_csrf(session: requests.Session | LBoxdSession) -> str:
     """
     Return the Letterboxd CSRF token.
+
+    Deprecated for wrapper callers: use ``session.csrf``. Retained for raw
+    curl-session compatibility; no runtime warning is emitted.
 
     For LBoxdSession, prefer the validated/cached convenience property. For raw
     curl_cffi sessions, read the cookie directly. This avoids duplicating wrapper

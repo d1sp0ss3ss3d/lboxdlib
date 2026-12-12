@@ -23,6 +23,7 @@ def fetch_reviews(
     verbose: bool = False,
     want_likers: bool = False,
     full_reviews: bool = False,
+    preferred_language: str | None = None,
 ) -> list[ReviewSummary]:
     """Fetch reviews from a detail page or a paginated listing.
 
@@ -39,7 +40,7 @@ def fetch_reviews(
     )
 
     if full_reviews:
-        _hydrate_full_reviews(session, reviews, verbose=verbose)
+        _hydrate_full_reviews(session, reviews, verbose=verbose, preferred_language=preferred_language)
 
     if want_likers:
         for review in reviews:
@@ -53,7 +54,12 @@ def fetch_reviews(
     return reviews
 
 
-def _hydrate_full_reviews(session, reviews: list[ReviewSummary], *, verbose: bool) -> None:
+def _hydrate_full_reviews(session, reviews: list[ReviewSummary], *, verbose: bool, preferred_language: str | None = None) -> None:
+    if preferred_language is not None:
+        from lboxdlib.fetchers.review_details import fetch_review_details
+        for index, card in enumerate(reviews):
+            reviews[index] = fetch_review_details(session, card, preferred_language=preferred_language)
+        return
     details: dict[str, tuple[ReviewSummary, str] | None] = {}
     for index, card in enumerate(reviews):
         url = _detail_url(card.reviewUrl)

@@ -14,6 +14,9 @@ from lboxdlib.fetchers.activity import (
 from lboxdlib.fetchers.comments import fetch_comment_updates, fetch_comments_section
 from lboxdlib.fetchers.diary import fetch_diary
 from lboxdlib.fetchers.films import fetch_films, fetch_lids
+from lboxdlib.fetchers.friend_reviews import fetch_friend_reviews
+from lboxdlib.fetchers.lists import fetch_list, fetch_lists
+from lboxdlib.fetchers.review_details import fetch_review_details
 from lboxdlib.fetchers.reviews import fetch_reviews
 from lboxdlib.fetchers.tags import fetch_tags
 from lboxdlib.fetchers.users import (
@@ -27,6 +30,12 @@ from lboxdlib.fetchers.users import (
 )
 
 __all__ = [
+    "fetch_review_details",
+
+    "fetch_list",
+    "fetch_lists",
+    "fetch_friend_reviews",
+
     "fetch_diary",
     "fetch_films",
     "fetch_comments_section",

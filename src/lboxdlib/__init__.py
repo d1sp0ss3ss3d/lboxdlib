@@ -13,6 +13,18 @@ from typing import Any
 __version__ = "1.0.6"
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
+    "fetch_review_details": ("lboxdlib.fetchers.review_details", "fetch_review_details"),
+    "review_from_log_entry": ("lboxdlib.parsers.review_details", "review_from_log_entry"),
+    'ListSummary': ('lboxdlib.models.lists', 'ListSummary'),
+    'ListEntry': ('lboxdlib.models.lists', 'ListEntry'),
+    'ListDetails': ('lboxdlib.models.lists', 'ListDetails'),
+    'SearchPage': ('lboxdlib.models.lists', 'SearchPage'),
+    'fetch_list': ('lboxdlib.fetchers.lists', 'fetch_list'),
+    'fetch_lists': ('lboxdlib.fetchers.lists', 'fetch_lists'),
+    'extract_list': ('lboxdlib.parsers.lists', 'extract_list'),
+    'extract_lists': ('lboxdlib.parsers.lists', 'extract_lists'),
+    'fetch_friend_reviews': ('lboxdlib.fetchers.friend_reviews', 'fetch_friend_reviews'),
+
     # Authentication/session
     "LBoxdSession": ("lboxdlib.auth", "LBoxdSession"),
     "LboxdSession": ("lboxdlib.auth", "LboxdSession"),
@@ -74,6 +86,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     # Lists / hydration
     "ListManager": ("lboxdlib.lists.manager", "ListManager"),
     "FilmHydrator": ("lboxdlib.lists.hydration", "FilmHydrator"),
+    "HydrationError": ("lboxdlib.lists.hydration", "HydrationError"),
     "HydrationResult": ("lboxdlib.lists.hydration", "HydrationResult"),
     "hydrate_lids": ("lboxdlib.lists.hydration", "hydrate_lids"),
 

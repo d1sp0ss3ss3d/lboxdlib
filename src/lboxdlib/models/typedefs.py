@@ -429,7 +429,7 @@ class ListPreviewEntry:
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "ListPreviewEntry":
         return cls(
-            film=FilmSummary.from_dict(data["film"]),
+            film=FilmSummary.from_dict(data.get("film") or data["production"]),
         )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -691,9 +691,32 @@ class ReviewSummary:
     tagDetails: list[TagSummary] = field(default_factory=list)
     isFullReview: bool = False
 
+    reviewLanguage: str | None = None
+    originalLanguage: str | None = None
+    preferredLanguage: str | None = None
+    translatedBy: str | None = None
+    reviewLbml: str | None = None
+    originalReviewText: str | None = None
+    film: FilmSummary | None = field(default=None, kw_only=True)
+
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        data["film"] = self.film.to_dict() if self.film else None
+        return data
+
+    def to_film_summary(self) -> FilmSummary:
+        """Return the native detail film, or a partial film from a review row."""
+        if self.film is not None:
+            return FilmSummary.from_dict(self.film.to_dict())
+        if not self.filmLid:
+            raise ValueError("The review does not identify its film with a Letterboxd lid")
+        url = f"https://letterboxd.com/film/{self.filmSlug}/" if self.filmSlug else None
+        return FilmSummary(
+            self.filmLid, self.filmName or self.filmLid,
+            uid=self.filmUid, link=url, releaseYear=self.filmYear,
+            links=[Link("letterboxd", self.filmLid, url)] if url else [],
+        )
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ReviewSummary":
@@ -720,6 +743,10 @@ class ReviewSummary:
             reviewText=data.get("reviewText"),
             reviewHtml=data.get("reviewHtml"),
             fullTextUrl=data.get("fullTextUrl"),
+            reviewLanguage=data.get("reviewLanguage"), originalLanguage=data.get("originalLanguage"),
+            preferredLanguage=data.get("preferredLanguage"), translatedBy=data.get("translatedBy"),
+            reviewLbml=data.get("reviewLbml"), originalReviewText=data.get("originalReviewText"),
+            film=FilmSummary.from_dict(data["film"]) if data.get("film") is not None else None,
             likesCount=data.get("likesCount"),
             likesUrl=data.get("likesUrl"),
             commentsCount=data.get("commentsCount"),

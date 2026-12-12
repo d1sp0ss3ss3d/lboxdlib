@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 from lboxdlib.models.typedefs import FilmSummary
 
@@ -278,6 +278,9 @@ class SearchManager:
         resp.raise_for_status()
 
         payload = resp.json()
+        if payload.get("result") is False:
+            from lboxdlib.fetchers.reading import ReadError
+            raise ReadError("Letterboxd could not complete film autocomplete")
         parsed = AutocompleteFilmResponse.from_dict(payload)
 
         if parsed.csrf:
@@ -310,6 +313,47 @@ class SearchManager:
                 use_cache=use_cache,
             )
         ]
+
+    def search_page(self, kind: str, query: str, *, pages: int | None = 1,
+                    cursor: str | None = None, adult: bool = True):
+        """Search list/member/review HTML fragments, retaining cursor continuation."""
+        from lboxdlib.fetchers.pages import fetch_next_cursored_page
+        from lboxdlib.fetchers.reading import ReadError, positive_pages
+        from lboxdlib.models.lists import SearchPage
+        from lboxdlib.parsers.lists import extract_lists
+        from lboxdlib.parsers.users import extract_users
+        from lboxdlib.parsers.reviews import extract_reviews
+        positive_pages(pages)
+        extractors = {"lists": extract_lists, "members": extract_users, "reviews": extract_reviews}
+        if kind not in extractors:
+            raise ValueError("Search type must be lists, members or reviews")
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must not be empty")
+        url = f"{BASE_URL}/search/{kind}/{quote(query.strip(), safe='')}/" + ("?adult" if adult else "")
+        result = SearchPage()
+        visited = set()
+        while True:
+            if cursor in visited:
+                raise ReadError("Search pagination repeated a cursor")
+            visited.add(cursor)
+            html, cursor = fetch_next_cursored_page(self.session, url, cursor=cursor)
+            result.items.extend(extractors[kind](html))
+            result.pages_fetched += 1
+            result.next_cursor = cursor
+            if not cursor or (pages is not None and result.pages_fetched >= pages):
+                return result
+
+    def search_lists(self, query: str, **kwargs):
+        """Return a SearchPage of public ListSummary records."""
+        return self.search_page("lists", query, **kwargs)
+
+    def search_members(self, query: str, **kwargs):
+        """Return a SearchPage of UserSummary records."""
+        return self.search_page("members", query, **kwargs)
+
+    def search_reviews(self, query: str, **kwargs):
+        """Return a SearchPage of ReviewSummary records."""
+        return self.search_page("reviews", query, **kwargs)
 
     def find_cached_films(self, query: str) -> List[AutocompleteFilm]:
         """

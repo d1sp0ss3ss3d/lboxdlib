@@ -391,6 +391,9 @@ def fetch_next_cursored_page(
       next page:
         https://letterboxd.com/s/search/films/test/?adult&cursor=...&__csrf=...
     """
+    # Anonymous wrappers have no CSRF cookie until their first priming request.
+    if getattr(session, "anonymous", False) is True:
+        session.prime_anonymous()
     csrf = get_csrf(session)
     if not csrf:
         raise ValueError("CSRF token required for cursor fetch")
@@ -415,9 +418,8 @@ def fetch_next_cursored_page(
             print(f"Fetching first cursor page: {ajax_url}")
 
     r = session.get(ajax_url, headers=headers)
-    raise_for_status_with_preview(r, context="cursor page", verbose=verbose)
-
-    html = r.text
+    from lboxdlib.fetchers.reading import validate_read
+    html = validate_read(r)
     next_cursor = _next_cursor_from_html(html)
 
     if verbose:

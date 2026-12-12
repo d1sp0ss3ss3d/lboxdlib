@@ -1,0 +1,2530 @@
+Help on package lboxdlib:
+
+NAME
+    lboxdlib - lboxdlib public API.
+
+DESCRIPTION
+    Common operations are available directly from the package root while their
+    implementations remain in domain-specific modules. Root exports are lazy so
+    ``import lboxdlib`` stays lightweight.
+
+PACKAGE CONTENTS
+    actions (package)
+    auth
+    fetchers (package)
+    lists (package)
+    models (package)
+    parsers (package)
+    pronouns
+    relationships
+    search
+    selectors (package)
+    workflows (package)
+
+CLASSES
+    builtins.object
+        lboxdlib.auth.LBoxdSession
+        lboxdlib.lists.hydration.FilmHydrator
+        lboxdlib.lists.hydration.HydrationResult
+        lboxdlib.lists.manager.ListManager
+        lboxdlib.models.comments.Comment
+        lboxdlib.models.comments.CommentCollection
+        lboxdlib.models.tags.TagSummary
+        lboxdlib.models.typedefs.DiaryEntry
+        lboxdlib.models.typedefs.FilmSummary
+        lboxdlib.models.typedefs.ReviewSummary
+        lboxdlib.parsers.activity.ActivityActor
+        lboxdlib.parsers.activity_summary.ActivitySummary
+        lboxdlib.parsers.activity_summary.ReferencedUser
+        lboxdlib.parsers.users.UserSummary
+        lboxdlib.search.SearchManager
+
+    class ActivityActor(builtins.object)
+     |  ActivityActor(
+     |      slug: str | None,
+     |      displayName: str | None,
+     |      url: str | None = None,
+     |      avatarUrl: str | None = None,
+     |      pronouns: str | None = None,
+     |      gender: str | None = None
+     |  ) -> None
+     |
+     |  ActivityActor(slug: 'str | None', displayName: 'str | None', url: 'str | None' = None, avatarUrl: 'str | None' = None, pronouns: 'str | None' = None, gender: 'str | None' = None)
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      slug: str | None,
+     |      displayName: str | None,
+     |      url: str | None = None,
+     |      avatarUrl: str | None = None,
+     |      pronouns: str | None = None,
+     |      gender: str | None = None
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  avatarUrl
+     |
+     |  displayName
+     |
+     |  gender
+     |
+     |  pronouns
+     |
+     |  slug
+     |
+     |  url
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'avatarUrl': 'str | None', 'displayName': 'str | No...
+     |
+     |  __dataclass_fields__ = {'avatarUrl': Field(name='avatarUrl',type='str ...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('slug', 'displayName', 'url', 'avatarUrl', 'pronouns...
+
+    class ActivitySummary(builtins.object)
+     |  ActivitySummary(
+     |      subjectSlug: str | None,
+     |      subjectDisplayName: str | None,
+     |      likedReviewsCount: int,
+     |      likedListsCount: int,
+     |      followedUsersCount: int,
+     |      referencedUsers: list[ReferencedUser],
+     |      commentTexts: list[str],
+     |      reviewTexts: list[str],
+     |      assignedRatings: list[AssignedRating],
+     |      otherFilms: list[ReferencedFilm],
+     |      subjectPronouns: str | None = None,
+     |      subjectGender: str | None = None
+     |  ) -> None
+     |
+     |  A JSON-safe report derived from one subject user's activity feed.
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      subjectSlug: str | None,
+     |      subjectDisplayName: str | None,
+     |      likedReviewsCount: int,
+     |      likedListsCount: int,
+     |      followedUsersCount: int,
+     |      referencedUsers: list[ReferencedUser],
+     |      commentTexts: list[str],
+     |      reviewTexts: list[str],
+     |      assignedRatings: list[AssignedRating],
+     |      otherFilms: list[ReferencedFilm],
+     |      subjectPronouns: str | None = None,
+     |      subjectGender: str | None = None
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  __str__(self) -> str
+     |      Return str(self).
+     |
+     |  format_for_human(self) -> str
+     |      Return a readable plain-text rendering of the summary.
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_activities(activities: Iterable[Any], *, subject_slug: str | None = None) -> ActivitySummary
+     |      Build a summary from activity objects or activity dictionaries.
+     |
+     |      ``subject_slug`` is optional for a normal single-user activity feed. If
+     |      omitted, the subject is inferred from the most frequent ``actor.slug``;
+     |      feeds without actors fall back to the most frequent ``ownerSlug``.
+     |
+     |      Duplicate non-null activity IDs are counted only once. Text and rating
+     |      lists preserve feed order. Referenced users and other films are unique
+     |      by slug and preserve their first appearance.
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  assignedRatings
+     |
+     |  commentTexts
+     |
+     |  followedUsersCount
+     |
+     |  likedListsCount
+     |
+     |  likedReviewsCount
+     |
+     |  otherFilms
+     |
+     |  referencedUsers
+     |
+     |  reviewTexts
+     |
+     |  subjectDisplayName
+     |
+     |  subjectGender
+     |
+     |  subjectPronouns
+     |
+     |  subjectSlug
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'assignedRatings': 'list[AssignedRating]', 'comment...
+     |
+     |  __dataclass_fields__ = {'assignedRatings': Field(name='assignedRatings...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('subjectSlug', 'subjectDisplayName', 'likedReviewsCo...
+
+    class Comment(builtins.object)
+     |  Comment(
+     |      commentId: int | None = None,
+     |      username: str | None = None,
+     |      displayName: str | None = None,
+     |      avatarUrl: str | None = None,
+     |      creationTimestamp: int | None = None,
+     |      timestamp: int | None = None,
+     |      createdAt: str | None = None,
+     |      permalink: str | None = None,
+     |      commentText: str | None = None,
+     |      commentHtml: str | None = None,
+     |      edited: bool = False,
+     |      deleted: bool = False,
+     |      deletedBy: str | None = None,
+     |      editUrl: str | None = None,
+     |      deleteUrl: str | None = None,
+     |      undeleteUrl: str | None = None,
+     |      fullTextUrl: str | None = None,
+     |      editWindowExpiry: int | None = None
+     |  ) -> None
+     |
+     |  A Letterboxd review-comment record parsed from comment-list HTML.
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      commentId: int | None = None,
+     |      username: str | None = None,
+     |      displayName: str | None = None,
+     |      avatarUrl: str | None = None,
+     |      creationTimestamp: int | None = None,
+     |      timestamp: int | None = None,
+     |      createdAt: str | None = None,
+     |      permalink: str | None = None,
+     |      commentText: str | None = None,
+     |      commentHtml: str | None = None,
+     |      edited: bool = False,
+     |      deleted: bool = False,
+     |      deletedBy: str | None = None,
+     |      editUrl: str | None = None,
+     |      deleteUrl: str | None = None,
+     |      undeleteUrl: str | None = None,
+     |      fullTextUrl: str | None = None,
+     |      editWindowExpiry: int | None = None
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  to_dict(self) -> dict[str, Any]
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_dict(data: dict[str, Any]) -> 'Comment'
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'avatarUrl': 'str | None', 'commentHtml': 'str | No...
+     |
+     |  __dataclass_fields__ = {'avatarUrl': Field(name='avatarUrl',type='str ...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('commentId', 'username', 'displayName', 'avatarUrl',...
+     |
+     |  avatarUrl = None
+     |
+     |  commentHtml = None
+     |
+     |  commentId = None
+     |
+     |  commentText = None
+     |
+     |  createdAt = None
+     |
+     |  creationTimestamp = None
+     |
+     |  deleteUrl = None
+     |
+     |  deleted = False
+     |
+     |  deletedBy = None
+     |
+     |  displayName = None
+     |
+     |  editUrl = None
+     |
+     |  editWindowExpiry = None
+     |
+     |  edited = False
+     |
+     |  fullTextUrl = None
+     |
+     |  permalink = None
+     |
+     |  timestamp = None
+     |
+     |  undeleteUrl = None
+     |
+     |  username = None
+
+    class CommentCollection(builtins.object)
+     |  CommentCollection(
+     |      commentableType: str | None = None,
+     |      owner: str | None = None,
+     |      numComments: int | None = None,
+     |      timestamp: int | None = None,
+     |      comments: list[Comment] = <factory>
+     |  ) -> None
+     |
+     |  Collection metadata plus comment records from a snapshot or delta.
+     |
+     |  ``numComments`` is Letterboxd's active-comment count. ``comments`` may also
+     |  contain deleted tombstones, so the two values are intentionally independent.
+     |  ``timestamp`` is present on the observed full comments-section snapshot but
+     |  not on observed delta fragments.
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      commentableType: str | None = None,
+     |      owner: str | None = None,
+     |      numComments: int | None = None,
+     |      timestamp: int | None = None,
+     |      comments: list[Comment] = <factory>
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  to_dict(self) -> dict[str, Any]
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_dict(data: dict[str, Any]) -> 'CommentCollection'
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'commentableType': 'str | None', 'comments': 'list[...
+     |
+     |  __dataclass_fields__ = {'commentableType': Field(name='commentableType...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('commentableType', 'owner', 'numComments', 'timestam...
+     |
+     |  commentableType = None
+     |
+     |  numComments = None
+     |
+     |  owner = None
+     |
+     |  timestamp = None
+
+    class DiaryEntry(builtins.object)
+     |  DiaryEntry(
+     |      viewing_id: int,
+     |      owner: str,
+     |      film_slug: str,
+     |      film_lid: Optional[str] = None,
+     |      film_uid: Optional[str] = None,
+     |      rating: Optional[int] = None,
+     |      review: Optional[str] = None,
+     |      viewing_date: Optional[str] = None,
+     |      tags: Optional[str] = None,
+     |      watched: Optional[bool] = None,
+     |      in_watchlist: Optional[bool] = None,
+     |      film_name: Optional[str] = None,
+     |      film_year: Optional[int] = None,
+     |      viewing_uid: Optional[str] = None,
+     |      review_lid: Optional[str] = None,
+     |      url: Optional[str] = None,
+     |      review_url: Optional[str] = None,
+     |      rewatch: Optional[bool] = None,
+     |      liked_film: Optional[bool] = None
+     |  ) -> None
+     |
+     |  One diary viewing, with ratings on the original integer 1–10 scale.
+     |
+     |  ``review_url`` links to written review content; a diary listing does not
+     |  supply that content in ``review``. Missing ratings are ``None``.
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      viewing_id: int,
+     |      owner: str,
+     |      film_slug: str,
+     |      film_lid: Optional[str] = None,
+     |      film_uid: Optional[str] = None,
+     |      rating: Optional[int] = None,
+     |      review: Optional[str] = None,
+     |      viewing_date: Optional[str] = None,
+     |      tags: Optional[str] = None,
+     |      watched: Optional[bool] = None,
+     |      in_watchlist: Optional[bool] = None,
+     |      film_name: Optional[str] = None,
+     |      film_year: Optional[int] = None,
+     |      viewing_uid: Optional[str] = None,
+     |      review_lid: Optional[str] = None,
+     |      url: Optional[str] = None,
+     |      review_url: Optional[str] = None,
+     |      rewatch: Optional[bool] = None,
+     |      liked_film: Optional[bool] = None
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  to_dict(self) -> dict
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_dict(data: dict) -> 'DiaryEntry'
+     |
+     |  ----------------------------------------------------------------------
+     |  Readonly properties defined here:
+     |
+     |  rating_stars
+     |      Return the rating on the 0.5–5 star scale, or None when unrated.
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  film_lid
+     |
+     |  film_name
+     |
+     |  film_slug
+     |
+     |  film_uid
+     |
+     |  film_year
+     |
+     |  in_watchlist
+     |
+     |  liked_film
+     |
+     |  owner
+     |
+     |  rating
+     |
+     |  review
+     |
+     |  review_lid
+     |
+     |  review_url
+     |
+     |  rewatch
+     |
+     |  tags
+     |
+     |  url
+     |
+     |  viewing_date
+     |
+     |  viewing_id
+     |
+     |  viewing_uid
+     |
+     |  watched
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'film_lid': 'Optional[str]', 'film_name': 'Optional...
+     |
+     |  __dataclass_fields__ = {'film_lid': Field(name='film_lid',type='Option...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('viewing_id', 'owner', 'film_slug', 'film_lid', 'fil...
+
+    class FilmHydrator(builtins.object)
+     |  FilmHydrator(
+     |      list_manager,
+     |      *,
+     |      generator_list_slug: str = 'generator-1',
+     |      max_batch_size: int = 11,
+     |      cleanup: bool = True
+     |  )
+     |
+     |  Hydrate bare Letterboxd film lids into fuller FilmSummary records.
+     |
+     |  Workflow:
+     |      1. Add up to ``max_batch_size`` lids to the generator list.
+     |      2. Parse the returned ListResponse.
+     |      3. Treat previewEntries[0] as the permanent placeholder.
+     |      4. Return previewEntries[1:1 + added_count] as FilmSummary objects.
+     |      5. Remove only the newly-added entries from the generator list.
+     |
+     |  The lid is treated as an opaque, case-sensitive alphanumeric string. This
+     |  module deliberately does not coerce, strip, lowercase, or dedupe lids.
+     |
+     |  Methods defined here:
+     |
+     |  __init__(
+     |      self,
+     |      list_manager,
+     |      *,
+     |      generator_list_slug: str = 'generator-1',
+     |      max_batch_size: int = 11,
+     |      cleanup: bool = True
+     |  )
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  hydrate_lid_batch(self, lids: Sequence[str], *, cleanup: Optional[bool] = None) -> HydrationResult
+     |      Hydrate one batch of film lids.
+     |
+     |      This method enforces max_batch_size. Use hydrate_lids() for automatic
+     |      chunking.
+     |
+     |  hydrate_lids(self, lids: Sequence[str], *, cleanup: Optional[bool] = None) -> List[FilmSummary]
+     |      Hydrate bare Letterboxd film lids.
+     |
+     |      The returned FilmSummary list follows the order represented in each
+     |      generator-list response. Input lids are not deduped or normalized.
+     |
+     |  hydrate_search_films(
+     |      self,
+     |      films: Sequence[Any],
+     |      *,
+     |      cleanup: Optional[bool] = None
+     |  ) -> List[FilmSummary]
+     |      Hydrate objects/dicts that expose a lid.
+     |
+     |      Accepts:
+     |          - objects with a .lid attribute
+     |          - dictionaries with a "lid" key
+     |
+     |      Raw lids should usually be passed directly to hydrate_lids().
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+
+    class FilmSummary(builtins.object)
+     |  FilmSummary(
+     |      lid: str,
+     |      name: str,
+     |      uid: Optional[str] = None,
+     |      link: Optional[str] = None,
+     |      releaseYear: Optional[int] = None,
+     |      runTime: Optional[int] = None,
+     |      rating: Optional[float] = None,
+     |      poster: Optional[ImageSet] = None,
+     |      directors: List[PersonSummary] = <factory>,
+     |      genres: List[Genre] = <factory>,
+     |      links: List[Link] = <factory>,
+     |      omdb_plot: Optional[str] = None,
+     |      omdb: Optional[Dict[str, Any]] = None,
+     |      tmdb: Optional[Dict[str, Any]] = None
+     |  ) -> None
+     |
+     |  FilmSummary(lid: 'str', name: 'str', uid: 'Optional[str]' = None, link: 'Optional[str]' = None, releaseYear: 'Optional[int]' = None, runTime: 'Optional[int]' = None, rating: 'Optional[float]' = None, poster: 'Optional[ImageSet]' = None, directors: 'List[PersonSummary]' = <factory>, genres: 'List[Genre]' = <factory>, links: 'List[Link]' = <factory>, omdb_plot: 'Optional[str]' = None, omdb: 'Optional[Dict[str, Any]]' = None, tmdb: 'Optional[Dict[str, Any]]' = None)
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      lid: str,
+     |      name: str,
+     |      uid: Optional[str] = None,
+     |      link: Optional[str] = None,
+     |      releaseYear: Optional[int] = None,
+     |      runTime: Optional[int] = None,
+     |      rating: Optional[float] = None,
+     |      poster: Optional[ImageSet] = None,
+     |      directors: List[PersonSummary] = <factory>,
+     |      genres: List[Genre] = <factory>,
+     |      links: List[Link] = <factory>,
+     |      omdb_plot: Optional[str] = None,
+     |      omdb: Optional[Dict[str, Any]] = None,
+     |      tmdb: Optional[Dict[str, Any]] = None
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  is_director(self, director)
+     |
+     |  is_genre(self, gen)
+     |
+     |  to_dict(self) -> Dict[str, Any]
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_dict(data: Dict[str, Any]) -> 'FilmSummary'
+     |
+     |  from_soup(tag)
+     |
+     |  ----------------------------------------------------------------------
+     |  Readonly properties defined here:
+     |
+     |  display_title
+     |
+     |  filmId
+     |
+     |  film_id
+     |
+     |  film_uid_url
+     |
+     |  imdb_id
+     |
+     |  runtime
+     |
+     |  slug
+     |
+     |  title
+     |
+     |  tmdb_id
+     |
+     |  url
+     |
+     |  year
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'directors': 'List[PersonSummary]', 'genres': 'List...
+     |
+     |  __dataclass_fields__ = {'directors': Field(name='directors',type='List...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('lid', 'name', 'uid', 'link', 'releaseYear', 'runTim...
+     |
+     |  link = None
+     |
+     |  omdb = None
+     |
+     |  omdb_plot = None
+     |
+     |  poster = None
+     |
+     |  rating = None
+     |
+     |  releaseYear = None
+     |
+     |  runTime = None
+     |
+     |  tmdb = None
+     |
+     |  uid = None
+
+    class HydrationResult(builtins.object)
+     |  HydrationResult(
+     |      hydrated: List[FilmSummary],
+     |      added_lids: List[str],
+     |      cleanup_positions: List[int],
+     |      raw_response: dict
+     |  ) -> None
+     |
+     |  Result for one hydration batch.
+     |
+     |  hydrated:
+     |      Full FilmSummary records extracted from the generator list response.
+     |
+     |  added_lids:
+     |      Letterboxd film lids that were added to the generator list.
+     |
+     |  cleanup_positions:
+     |      Positions requested for cleanup. These are descending and never include
+     |      position 0.
+     |
+     |  raw_response:
+     |      Raw response from list_manager.batch_add().
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      hydrated: List[FilmSummary],
+     |      added_lids: List[str],
+     |      cleanup_positions: List[int],
+     |      raw_response: dict
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'added_lids': 'List[str]', 'cleanup_positions': 'Li...
+     |
+     |  __dataclass_fields__ = {'added_lids': Field(name='added_lids',type='Li...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('hydrated', 'added_lids', 'cleanup_positions', 'raw_...
+
+    class LBoxdSession(builtins.object)
+     |  LBoxdSession(
+     |      json_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+     |      cookies: CookieInput | None = None,
+     |      *,
+     |      auto: bool = True,
+     |      username: str | None = None,
+     |      password: str | None = None,
+     |      anonymous: bool = False
+     |  ) -> None
+     |
+     |  Session-like Letterboxd client backed by curl_cffi.requests.Session.
+     |
+     |  LBoxdSession is a thin wrapper/proxy. Existing library code can continue to
+     |  call session.get(...), session.post(...), session.patch(...), session.cookies,
+     |  etc. Unknown attributes are delegated to the wrapped curl_cffi Session.
+     |
+     |  An authenticated LBoxdSession is only valid if it has both:
+     |  - a signed-in Letterboxd username cookie
+     |  - a CSRF cookie
+     |
+     |  Pass anonymous=True to create a permanently unauthenticated client. This
+     |  skips cookie-file lookup and credential prompting entirely.
+     |
+     |  Call set_anonymous() on an authenticated instance to temporarily route
+     |  requests through a separate anonymous curl_cffi Session. That isolated
+     |  session may retain anonymous Letterboxd/Cloudflare cookies acquired while
+     |  priming, but it never inherits the authenticated session's cookies, default
+     |  headers, or HTTP authentication. The authenticated session remains intact
+     |  and can be restored with set_anonymous(False).
+     |
+     |  Args:
+     |      json_path:
+     |          Plaintext cookie JSON path for local CLI/REPL use.
+     |      cookies:
+     |          Optional cookies used to construct the session immediately. This may
+     |          be either the JSON-safe list produced by session_to_cookie_list() or
+     |          a simple name/value mapping such as session.cookies.get_dict(). If
+     |          supplied, the cookies are written to json_path after validation.
+     |      auto:
+     |          If True and json_path does not contain a valid session, prompt for
+     |          username/password and perform login. If False, raise instead.
+     |      username:
+     |          Optional Letterboxd username. If supplied with password and no valid
+     |          local cookie session is available, login via lb_login() instead of
+     |          prompting.
+     |      password:
+     |          Optional Letterboxd password. Must be supplied together with username.
+     |      anonymous:
+     |          If True, construct a permanently unauthenticated client without
+     |          reading json_path or prompting for credentials. cookies, username,
+     |          and password cannot be supplied in this mode. The anonymous HTTP
+     |          session is primed lazily before its first request.
+     |
+     |  Methods defined here:
+     |
+     |  __enter__(self) -> LBoxdSession
+     |
+     |  __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Any
+     |
+     |  __getattr__(self, name: str) -> Any
+     |      Delegate unknown attributes/methods to the active curl_cffi session.
+     |
+     |  __init__(
+     |      self,
+     |      json_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+     |      cookies: CookieInput | None = None,
+     |      *,
+     |      auto: bool = True,
+     |      username: str | None = None,
+     |      password: str | None = None,
+     |      anonymous: bool = False
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __repr__(self) -> str
+     |      Return repr(self).
+     |
+     |  close(self) -> None
+     |      Close both authenticated and isolated anonymous sessions.
+     |
+     |  delete(self, url: str, **kwargs: Any) -> Any
+     |
+     |  get(self, url: str, **kwargs: Any) -> Any
+     |
+     |  head(self, url: str, **kwargs: Any) -> Any
+     |
+     |  options(self, url: str, **kwargs: Any) -> Any
+     |
+     |  patch(self, url: str, **kwargs: Any) -> Any
+     |
+     |  post(self, url: str, **kwargs: Any) -> Any
+     |
+     |  prime_anonymous(self, *, force: bool = False) -> LBoxdSession
+     |      Prime the isolated anonymous session with Letterboxd.
+     |
+     |      Priming visits the sign-in page without account cookies. This allows
+     |      Letterboxd/Cloudflare to establish any anonymous cookies required by
+     |      later public requests. It happens automatically before the first
+     |      anonymous request; callers may use force=True to refresh the anonymous
+     |      cookie jar after a later 403 response.
+     |
+     |  put(self, url: str, **kwargs: Any) -> Any
+     |
+     |  refresh(self) -> LBoxdSession
+     |      Refresh username/csrf convenience properties from current cookies.
+     |
+     |  request(self, method: str, url: str, **kwargs: Any) -> Any
+     |      Send a request through either anonymous or authenticated routing.
+     |
+     |  save(self, path: Path | str | None = None) -> None
+     |      Serialize and save this session's cookies.
+     |
+     |  set_anonymous(self, enabled: bool = True) -> LBoxdSession
+     |      Enable or disable anonymous request routing.
+     |
+     |      While enabled, request(), get(), post(), head(), and the other standard
+     |      HTTP verb helpers use an isolated anonymous curl_cffi Session. It may
+     |      keep cookies acquired anonymously during priming, but it never receives
+     |      cookies, default headers, or HTTP auth from the authenticated session.
+     |      Cookie and Authorization values supplied directly to a call are also
+     |      removed so anonymous mode fails closed.
+     |
+     |      The wrapped authenticated session is not altered. Call
+     |      set_anonymous(False) to resume authenticated requests.
+     |
+     |  to_cookie_list(self) -> list[CookieRecord]
+     |      Return JSON-safe cookie records for this session.
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_raw_session(
+     |      session: requests.Session,
+     |      json_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+     |      *,
+     |      save: bool = False
+     |  ) -> LBoxdSession
+     |      Backwards-compatible alias for from_session().
+     |
+     |  from_session(
+     |      session: requests.Session,
+     |      json_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+     |      *,
+     |      save: bool = False
+     |  ) -> LBoxdSession
+     |      Wrap an existing curl_cffi.requests.Session.
+     |
+     |      The supplied session must already be authenticated. Construction raises
+     |      RuntimeError if the session does not contain the signed-in username cookie
+     |      and CSRF cookie required by LBoxdSession.
+     |
+     |      Args:
+     |          session:
+     |              Existing authenticated curl_cffi.requests.Session.
+     |          json_path:
+     |              Cookie JSON path associated with this wrapper.
+     |          save:
+     |              If True, serialize the supplied session's cookies to json_path.
+     |
+     |  ----------------------------------------------------------------------
+     |  Readonly properties defined here:
+     |
+     |  anonymous
+     |      Return True when requests are being sent without session identity.
+     |
+     |  authenticated
+     |      Return True when authenticated routing is currently active.
+     |
+     |  csrf
+     |      Return the CSRF token belonging to the currently active session.
+     |
+     |  has_authenticated_session
+     |      Return True if an authenticated session is available to restore.
+     |
+     |  is_anonymous
+     |      Convenience alias for anonymous.
+     |
+     |  raw
+     |      Return the currently active underlying curl_cffi Session.
+     |
+     |  signed_in_user
+     |      Return the active username, or None while routing anonymously.
+     |
+     |  username
+     |      Alias for signed_in_user.
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+
+    LboxdSession = class LBoxdSession(builtins.object)
+     |  LboxdSession(
+     |      json_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+     |      cookies: CookieInput | None = None,
+     |      *,
+     |      auto: bool = True,
+     |      username: str | None = None,
+     |      password: str | None = None,
+     |      anonymous: bool = False
+     |  ) -> None
+     |
+     |  Session-like Letterboxd client backed by curl_cffi.requests.Session.
+     |
+     |  LBoxdSession is a thin wrapper/proxy. Existing library code can continue to
+     |  call session.get(...), session.post(...), session.patch(...), session.cookies,
+     |  etc. Unknown attributes are delegated to the wrapped curl_cffi Session.
+     |
+     |  An authenticated LBoxdSession is only valid if it has both:
+     |  - a signed-in Letterboxd username cookie
+     |  - a CSRF cookie
+     |
+     |  Pass anonymous=True to create a permanently unauthenticated client. This
+     |  skips cookie-file lookup and credential prompting entirely.
+     |
+     |  Call set_anonymous() on an authenticated instance to temporarily route
+     |  requests through a separate anonymous curl_cffi Session. That isolated
+     |  session may retain anonymous Letterboxd/Cloudflare cookies acquired while
+     |  priming, but it never inherits the authenticated session's cookies, default
+     |  headers, or HTTP authentication. The authenticated session remains intact
+     |  and can be restored with set_anonymous(False).
+     |
+     |  Args:
+     |      json_path:
+     |          Plaintext cookie JSON path for local CLI/REPL use.
+     |      cookies:
+     |          Optional cookies used to construct the session immediately. This may
+     |          be either the JSON-safe list produced by session_to_cookie_list() or
+     |          a simple name/value mapping such as session.cookies.get_dict(). If
+     |          supplied, the cookies are written to json_path after validation.
+     |      auto:
+     |          If True and json_path does not contain a valid session, prompt for
+     |          username/password and perform login. If False, raise instead.
+     |      username:
+     |          Optional Letterboxd username. If supplied with password and no valid
+     |          local cookie session is available, login via lb_login() instead of
+     |          prompting.
+     |      password:
+     |          Optional Letterboxd password. Must be supplied together with username.
+     |      anonymous:
+     |          If True, construct a permanently unauthenticated client without
+     |          reading json_path or prompting for credentials. cookies, username,
+     |          and password cannot be supplied in this mode. The anonymous HTTP
+     |          session is primed lazily before its first request.
+     |
+     |  Methods defined here:
+     |
+     |  __enter__(self) -> LBoxdSession
+     |
+     |  __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Any
+     |
+     |  __getattr__(self, name: str) -> Any
+     |      Delegate unknown attributes/methods to the active curl_cffi session.
+     |
+     |  __init__(
+     |      self,
+     |      json_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+     |      cookies: CookieInput | None = None,
+     |      *,
+     |      auto: bool = True,
+     |      username: str | None = None,
+     |      password: str | None = None,
+     |      anonymous: bool = False
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __repr__(self) -> str
+     |      Return repr(self).
+     |
+     |  close(self) -> None
+     |      Close both authenticated and isolated anonymous sessions.
+     |
+     |  delete(self, url: str, **kwargs: Any) -> Any
+     |
+     |  get(self, url: str, **kwargs: Any) -> Any
+     |
+     |  head(self, url: str, **kwargs: Any) -> Any
+     |
+     |  options(self, url: str, **kwargs: Any) -> Any
+     |
+     |  patch(self, url: str, **kwargs: Any) -> Any
+     |
+     |  post(self, url: str, **kwargs: Any) -> Any
+     |
+     |  prime_anonymous(self, *, force: bool = False) -> LBoxdSession
+     |      Prime the isolated anonymous session with Letterboxd.
+     |
+     |      Priming visits the sign-in page without account cookies. This allows
+     |      Letterboxd/Cloudflare to establish any anonymous cookies required by
+     |      later public requests. It happens automatically before the first
+     |      anonymous request; callers may use force=True to refresh the anonymous
+     |      cookie jar after a later 403 response.
+     |
+     |  put(self, url: str, **kwargs: Any) -> Any
+     |
+     |  refresh(self) -> LBoxdSession
+     |      Refresh username/csrf convenience properties from current cookies.
+     |
+     |  request(self, method: str, url: str, **kwargs: Any) -> Any
+     |      Send a request through either anonymous or authenticated routing.
+     |
+     |  save(self, path: Path | str | None = None) -> None
+     |      Serialize and save this session's cookies.
+     |
+     |  set_anonymous(self, enabled: bool = True) -> LBoxdSession
+     |      Enable or disable anonymous request routing.
+     |
+     |      While enabled, request(), get(), post(), head(), and the other standard
+     |      HTTP verb helpers use an isolated anonymous curl_cffi Session. It may
+     |      keep cookies acquired anonymously during priming, but it never receives
+     |      cookies, default headers, or HTTP auth from the authenticated session.
+     |      Cookie and Authorization values supplied directly to a call are also
+     |      removed so anonymous mode fails closed.
+     |
+     |      The wrapped authenticated session is not altered. Call
+     |      set_anonymous(False) to resume authenticated requests.
+     |
+     |  to_cookie_list(self) -> list[CookieRecord]
+     |      Return JSON-safe cookie records for this session.
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_raw_session(
+     |      session: requests.Session,
+     |      json_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+     |      *,
+     |      save: bool = False
+     |  ) -> LBoxdSession
+     |      Backwards-compatible alias for from_session().
+     |
+     |  from_session(
+     |      session: requests.Session,
+     |      json_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+     |      *,
+     |      save: bool = False
+     |  ) -> LBoxdSession
+     |      Wrap an existing curl_cffi.requests.Session.
+     |
+     |      The supplied session must already be authenticated. Construction raises
+     |      RuntimeError if the session does not contain the signed-in username cookie
+     |      and CSRF cookie required by LBoxdSession.
+     |
+     |      Args:
+     |          session:
+     |              Existing authenticated curl_cffi.requests.Session.
+     |          json_path:
+     |              Cookie JSON path associated with this wrapper.
+     |          save:
+     |              If True, serialize the supplied session's cookies to json_path.
+     |
+     |  ----------------------------------------------------------------------
+     |  Readonly properties defined here:
+     |
+     |  anonymous
+     |      Return True when requests are being sent without session identity.
+     |
+     |  authenticated
+     |      Return True when authenticated routing is currently active.
+     |
+     |  csrf
+     |      Return the CSRF token belonging to the currently active session.
+     |
+     |  has_authenticated_session
+     |      Return True if an authenticated session is available to restore.
+     |
+     |  is_anonymous
+     |      Convenience alias for anonymous.
+     |
+     |  raw
+     |      Return the currently active underlying curl_cffi Session.
+     |
+     |  signed_in_user
+     |      Return the active username, or None while routing anonymously.
+     |
+     |  username
+     |      Alias for signed_in_user.
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+
+    class ListManager(builtins.object)
+     |  ListManager(session)
+     |
+     |  Manage Letterboxd lists of a logged-in user.
+     |
+     |  Provides methods to list all lists, check film membership,
+     |  add/remove films, reorder films, fetch list details, and keep a
+     |  URL-keyed cache of the user's lists synchronized with mutations.
+     |
+     |  self.map is keyed by canonical list URL:
+     |
+     |      {
+     |          "https://letterboxd.com/{username}/list/{list_slug}/": {
+     |              ...
+     |          }
+     |      }
+     |
+     |  Methods defined here:
+     |
+     |  __init__(self, session)
+     |      :param session: Authenticated curl-cffi session object.
+     |
+     |  add_film_to_list(self, list_id: Union[int, str], filmId: Union[int, str]) -> Dict
+     |      Add a film to a list using Letterboxd's /s/add-film-to-list endpoint.
+     |
+     |      The list identifier comes first for consistency with other list operations.
+     |
+     |      After success, refresh the affected cached list if its slug can be found.
+     |
+     |  batch_add(self, list_slug: str, lids: List[str]) -> Dict
+     |      Add multiple films to a list.
+     |
+     |      The list identifier comes first.
+     |
+     |      Example:
+     |
+     |          batch_add("my-list", lids=["G5v2", "sDAi"])
+     |
+     |      The PATCH list API expects ADD commands to use the Letterboxd list-film
+     |      identifier in the "film" field, matching:
+     |
+     |          {"action": "ADD", "film": "G5v2"}
+     |
+     |  batch_operation(self, list_slug: str, entries: List[Dict]) -> Dict
+     |      Apply a batch of list operations to a Letterboxd list.
+     |
+     |      The list identifier comes first for consistency with add/remove/move.
+     |
+     |      entries should be a list of command dicts, for example:
+     |
+     |          [
+     |              {"action": "UPDATE", "position": 0, "newPosition": 1},
+     |              {"action": "DELETE", "position": 10},
+     |              {"action": "ADD", "film": "G5v2"},
+     |          ]
+     |
+     |      Returns the JSON response from the PATCH request.
+     |
+     |      After success, refreshes the affected cached list.
+     |
+     |  batch_remove(
+     |      self,
+     |      list_slug: str,
+     |      *,
+     |      positions: Optional[List[int]] = None,
+     |      filmIds: Optional[List[Union[int, str]]] = None
+     |  ) -> Dict
+     |      Remove multiple films from a list.
+     |
+     |      The list identifier comes first.
+     |
+     |      You may remove by known 0-based positions:
+     |
+     |          batch_remove("my-list", positions=[10, 11, 12])
+     |
+     |      Or by numeric filmIds:
+     |
+     |          batch_remove("my-list", filmIds=[682535, 123456])
+     |
+     |      Provide either positions or filmIds, not both.
+     |
+     |      DELETE commands require positions, so removing by filmIds first resolves
+     |      each film's current position from the cached/fetched list data.
+     |
+     |  create_list(
+     |      self,
+     |      name: str,
+     |      entries: List[Dict],
+     |      *,
+     |      published: bool = False,
+     |      share_policy: str = 'You',
+     |      ranked: bool = False,
+     |      description: str = '',
+     |      tags: Optional[List[str]] = None
+     |  ) -> Dict
+     |      Create a new Letterboxd list from scratch.
+     |
+     |      Uses:
+     |
+     |          POST /api/v0/lists
+     |
+     |      Payload shape:
+     |
+     |          {
+     |              "published": false,
+     |              "name": "test list",
+     |              "sharePolicy": "You",
+     |              "ranked": false,
+     |              "description": "fear",
+     |              "tags": ["adfa"],
+     |              "entries": [
+     |                  {"film": "G5v2", "action": "ADD"}
+     |              ]
+     |          }
+     |
+     |      entries must contain at least one command.
+     |
+     |      share_policy must be one of:
+     |          "You", "Anyone", "Friends"
+     |
+     |      After success, refreshes the top-level list map.
+     |
+     |  create_list_with_lid_list(
+     |      self,
+     |      name: str,
+     |      lids: List[str],
+     |      *,
+     |      published: bool = False,
+     |      share_policy: str = 'You',
+     |      ranked: bool = False,
+     |      description: str = '',
+     |      tags: Optional[List[str]] = None
+     |  ) -> Dict
+     |
+     |  get_all_lists(self) -> Tuple[List[Dict], List[Dict]]
+     |      Retrieve all public and private lists for the logged-in user.
+     |
+     |      Returns:
+     |          (public_lists, private_lists)
+     |
+     |      Each list is a dict with keys such as:
+     |          id, name, description, filmCount, slug, etc.
+     |
+     |  get_film_data_from_list(self, list_slug: str, filmId: Union[int, str]) -> Dict
+     |      Fetch a list page and return the film's current list position plus list lid.
+     |
+     |      Returns:
+     |
+     |          {
+     |              "index": 0-based index if found, otherwise -1,
+     |              "lid": list lid if found, otherwise None
+     |          }
+     |
+     |      This mirrors the working JS getFilmDataFromList(listUrl, filmId).
+     |
+     |  get_film_memberships(self, filmId: Union[int, str]) -> Dict
+     |      Fetch list membership info for a specific film.
+     |
+     |      Returns a dict with keys:
+     |          csrf, publicLists, privateLists
+     |
+     |      Each list entry includes a 'position' key, null if the film is not in list.
+     |
+     |  get_list_from_map(self, list_url: str) -> Optional[Dict]
+     |      Return a cached list record by canonical list URL.
+     |
+     |  get_list_lid(
+     |      self,
+     |      list_slug: str,
+     |      *,
+     |      username: Optional[str] = None,
+     |      force_refresh: bool = False
+     |  ) -> str
+     |      Resolve the internal Letterboxd list identifier, lid, for a list slug.
+     |
+     |      If username is omitted, resolves one of the signed-in user's own lists.
+     |
+     |      If username is provided, resolves another user's public list:
+     |
+     |          get_list_lid("some-list-slug", username="otheruser")
+     |
+     |      This is the identifier required for:
+     |
+     |          PATCH /api/v0/list/{lid}
+     |
+     |      Note:
+     |          Fetching another user's list lid may work for reading/copying metadata,
+     |          but PATCH operations should generally only be expected to work for lists
+     |          owned by the authenticated account.
+     |
+     |  move_film_in_list(self, list_slug: str, start: int, new: int) -> Dict
+     |      Move a film within a list from one 0-based position to another.
+     |
+     |      The list identifier comes first.
+     |
+     |  refresh_list_in_map(self, list_slug: str) -> Dict
+     |      Refresh one list and store it in self.map using its canonical URL as the key.
+     |
+     |  refresh_lists_map(self) -> Dict[str, Dict]
+     |      Refresh the top-level list map from Letterboxd.
+     |
+     |      Keys are canonical list URLs.
+     |      Values are the raw Letterboxd list dicts plus normalized metadata.
+     |
+     |      This does not fully load each list's films. It only stores the list
+     |      records returned by /s/load-lists. Use refresh_list_in_map() to load
+     |      one list's page and film entries.
+     |
+     |  remove_film_from_list(
+     |      self,
+     |      list_slug: str,
+     |      *,
+     |      filmId: Optional[Union[int, str]] = None,
+     |      position: Optional[int] = None
+     |  ) -> Dict
+     |      Remove a film from a list.
+     |
+     |      The list identifier comes first.
+     |
+     |      You may remove by known 0-based position:
+     |
+     |          remove_film_from_list("my-list", position=10)
+     |
+     |      Or by numeric filmId:
+     |
+     |          remove_film_from_list("my-list", filmId=682535)
+     |
+     |      DELETE commands require a 0-based position, so removing by filmId first
+     |      resolves the film's current position from the list page.
+     |
+     |  remove_film_from_list_by_id(
+     |      self,
+     |      list_id: Union[int, str],
+     |      filmId: Union[int, str]
+     |  ) -> Dict
+     |      Remove a film from a list using the numeric Letterboxd list ID.
+     |
+     |      The list identifier comes first.
+     |
+     |      Resolves the list slug from the cached map.
+     |
+     |  toggle_film_in_list(self, list_id: Union[int, str], filmId: Union[int, str]) -> Dict
+     |      Toggle membership.
+     |
+     |      The list identifier comes first.
+     |
+     |      If the film is in the list, remove it.
+     |      If the film is not in the list, add it.
+     |
+     |      The affected list is refreshed by the underlying add/remove method.
+     |
+     |  ----------------------------------------------------------------------
+     |  Readonly properties defined here:
+     |
+     |  username
+     |      Return the logged-in username, fetched once.
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+
+    class ReferencedUser(builtins.object)
+     |  ReferencedUser(
+     |      slug: str,
+     |      displayName: str | None,
+     |      gender: str | None = None,
+     |      pronouns: str | None = None
+     |  ) -> None
+     |
+     |  ReferencedUser(slug: 'str', displayName: 'str | None', gender: 'str | None' = None, pronouns: 'str | None' = None)
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      slug: str,
+     |      displayName: str | None,
+     |      gender: str | None = None,
+     |      pronouns: str | None = None
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  displayName
+     |
+     |  gender
+     |
+     |  pronouns
+     |
+     |  slug
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'displayName': 'str | None', 'gender': 'str | None'...
+     |
+     |  __dataclass_fields__ = {'displayName': Field(name='displayName',type='...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('slug', 'displayName', 'gender', 'pronouns')
+
+    class ReviewSummary(builtins.object)
+     |  ReviewSummary(
+     |      owner: str | None,
+     |      ownerDisplayName: str | None,
+     |      filmSlug: str | None,
+     |      filmName: str | None,
+     |      filmYear: int | None = None,
+     |      filmLid: str | None = None,
+     |      filmUid: str | None = None,
+     |      viewingUid: str | None = None,
+     |      viewingId: int | None = None,
+     |      reviewLid: str | None = None,
+     |      reviewUrl: str | None = None,
+     |      reviewsUrl: str | None = None,
+     |      reviewCountForFilm: int | None = None,
+     |      isNumberedReview: bool = False,
+     |      date: str | None = None,
+     |      viewingAction: str | None = None,
+     |      rating: float | None = None,
+     |      ratingText: str | None = None,
+     |      likedFilm: bool = False,
+     |      reviewText: str | None = None,
+     |      reviewHtml: str | None = None,
+     |      fullTextUrl: str | None = None,
+     |      likesCount: int | None = None,
+     |      likesUrl: str | None = None,
+     |      commentsCount: int | None = None,
+     |      commentsUrl: str | None = None,
+     |      tags: list[str] = <factory>,
+     |      tagDetails: list[TagSummary] = <factory>,
+     |      isFullReview: bool = False
+     |  ) -> None
+     |
+     |  ReviewSummary(owner: 'str | None', ownerDisplayName: 'str | None', filmSlug: 'str | None', filmName: 'str | None', filmYear: 'int | None' = None, filmLid: 'str | None' = None, filmUid: 'str | None' = None, viewingUid: 'str | None' = None, viewingId: 'int | None' = None, reviewLid: 'str | None' = None, reviewUrl: 'str | None' = None, reviewsUrl: 'str | None' = None, reviewCountForFilm: 'int | None' = None, isNumberedReview: 'bool' = False, date: 'str | None' = None, viewingAction: 'str | None' = None, rating: 'float | None' = None, ratingText: 'str | None' = None, likedFilm: 'bool' = False, reviewText: 'str | None' = None, reviewHtml: 'str | None' = None, fullTextUrl: 'str | None' = None, likesCount: 'int | None' = None, likesUrl: 'str | None' = None, commentsCount: 'int | None' = None, commentsUrl: 'str | None' = None, tags: 'list[str]' = <factory>, tagDetails: 'list[TagSummary]' = <factory>, isFullReview: 'bool' = False)
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      owner: str | None,
+     |      ownerDisplayName: str | None,
+     |      filmSlug: str | None,
+     |      filmName: str | None,
+     |      filmYear: int | None = None,
+     |      filmLid: str | None = None,
+     |      filmUid: str | None = None,
+     |      viewingUid: str | None = None,
+     |      viewingId: int | None = None,
+     |      reviewLid: str | None = None,
+     |      reviewUrl: str | None = None,
+     |      reviewsUrl: str | None = None,
+     |      reviewCountForFilm: int | None = None,
+     |      isNumberedReview: bool = False,
+     |      date: str | None = None,
+     |      viewingAction: str | None = None,
+     |      rating: float | None = None,
+     |      ratingText: str | None = None,
+     |      likedFilm: bool = False,
+     |      reviewText: str | None = None,
+     |      reviewHtml: str | None = None,
+     |      fullTextUrl: str | None = None,
+     |      likesCount: int | None = None,
+     |      likesUrl: str | None = None,
+     |      commentsCount: int | None = None,
+     |      commentsUrl: str | None = None,
+     |      tags: list[str] = <factory>,
+     |      tagDetails: list[TagSummary] = <factory>,
+     |      isFullReview: bool = False
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  to_dict(self) -> dict[str, Any]
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_dict(data: dict[str, Any]) -> 'ReviewSummary'
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'commentsCount': 'int | None', 'commentsUrl': 'str ...
+     |
+     |  __dataclass_fields__ = {'commentsCount': Field(name='commentsCount',ty...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('owner', 'ownerDisplayName', 'filmSlug', 'filmName',...
+     |
+     |  commentsCount = None
+     |
+     |  commentsUrl = None
+     |
+     |  date = None
+     |
+     |  filmLid = None
+     |
+     |  filmUid = None
+     |
+     |  filmYear = None
+     |
+     |  fullTextUrl = None
+     |
+     |  isFullReview = False
+     |
+     |  isNumberedReview = False
+     |
+     |  likedFilm = False
+     |
+     |  likesCount = None
+     |
+     |  likesUrl = None
+     |
+     |  rating = None
+     |
+     |  ratingText = None
+     |
+     |  reviewCountForFilm = None
+     |
+     |  reviewHtml = None
+     |
+     |  reviewLid = None
+     |
+     |  reviewText = None
+     |
+     |  reviewUrl = None
+     |
+     |  reviewsUrl = None
+     |
+     |  viewingAction = None
+     |
+     |  viewingId = None
+     |
+     |  viewingUid = None
+
+    class SearchManager(builtins.object)
+     |  SearchManager(session, cache_path: Optional[Union[str, Path]] = None)
+     |
+     |  Search Letterboxd using autocomplete endpoints.
+     |
+     |  The film cache is keyed by film lid, because lid is the useful value for
+     |  list mutation commands:
+     |
+     |      {"film": "G5v2", "action": "ADD"}
+     |
+     |  Secondary indexes are maintained for derived filmId, slug, and URL.
+     |
+     |  Methods defined here:
+     |
+     |  __init__(self, session, cache_path: Optional[Union[str, Path]] = None)
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  cache_size(self) -> int
+     |      Return the number of unique cached films.
+     |
+     |  clear_cache(self) -> None
+     |      Clear all in-memory cache indexes.
+     |
+     |  find_cached_films(self, query: str) -> List[AutocompleteFilm]
+     |      Search the local film cache by name, original name, slug, year, director,
+     |      derived filmId, uid, lid, or URL.
+     |
+     |      This does not hit Letterboxd.
+     |
+     |  get_film(self, identifier: Union[str, int]) -> Optional[AutocompleteFilm]
+     |      Fetch a cached film by lid, filmId, slug, relative URL, absolute URL,
+     |      or uid.
+     |
+     |  get_film_summary(self, identifier: Union[str, int]) -> Optional[FilmSummary]
+     |      Fetch a cached film and return it as an incomplete FilmSummary.
+     |
+     |  get_lid(self, identifier: Union[str, int, AutocompleteFilm, FilmSummary]) -> Optional[str]
+     |      Return the cached film lid needed by ADD commands.
+     |
+     |  load_cache(self, path: Optional[Union[str, Path]] = None) -> None
+     |      Load the film autocomplete cache from disk.
+     |
+     |  resolve_lids(
+     |      self,
+     |      identifiers: List[Union[str, int, AutocompleteFilm, FilmSummary]]
+     |  ) -> List[str]
+     |      Resolve multiple cached identifiers to film lids.
+     |
+     |      Raises if any identifier cannot be resolved from cache.
+     |
+     |  save_cache(self, path: Optional[Union[str, Path]] = None) -> None
+     |      Save the film autocomplete cache to disk as JSON.
+     |
+     |  search_film_summaries(
+     |      self,
+     |      query: str,
+     |      *,
+     |      limit: int = 100,
+     |      adult: bool = True,
+     |      use_cache: bool = True
+     |  ) -> List[FilmSummary]
+     |      Search films and return incomplete FilmSummary records.
+     |
+     |  search_films(
+     |      self,
+     |      query: str,
+     |      *,
+     |      limit: int = 100,
+     |      adult: bool = True,
+     |      use_cache: bool = True
+     |  ) -> List[AutocompleteFilm]
+     |      Search films using Letterboxd's autocompletefilm endpoint.
+     |
+     |      Endpoint observed:
+     |
+     |          GET /s/autocompletefilm?q=test&limit=100&timestamp=...&adult=true
+     |
+     |      Returns a list of AutocompleteFilm records and caches them.
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  __dict__
+     |      dictionary for instance variables
+     |
+     |  __weakref__
+     |      list of weak references to the object
+
+    class TagSummary(builtins.object)
+     |  TagSummary(name: str, slug: str, url: str, owner: str | None = None) -> None
+     |
+     |  A Letterboxd tag link and its display label.
+     |
+     |  Methods defined here:
+     |
+     |  __delattr__(self, name)
+     |      Implement delattr(self, name).
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __getstate__ = _dataclass_getstate(self) from dataclasses
+     |      # _dataclass_getstate and _dataclass_setstate are needed for pickling frozen
+     |      # classes with slots.  These could be slightly more performant if we generated
+     |      # the code instead of iterating over fields.  But that can be a project for
+     |      # another day, if performance becomes an issue.
+     |
+     |  __hash__(self)
+     |      Return hash(self).
+     |
+     |  __init__(self, name: str, slug: str, url: str, owner: str | None = None) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  __setattr__(self, name, value)
+     |      Implement setattr(self, name, value).
+     |
+     |  __setstate__ = _dataclass_setstate(self, state) from dataclasses
+     |
+     |  to_dict(self) -> dict[str, str | None]
+     |
+     |  ----------------------------------------------------------------------
+     |  Class methods defined here:
+     |
+     |  from_dict(data: dict) -> TagSummary
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  name
+     |
+     |  owner
+     |
+     |  slug
+     |
+     |  url
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __dataclass_fields__ = {'name': Field(name='name',type=<class 'str'>,d...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __match_args__ = ('name', 'slug', 'url', 'owner')
+
+    class UserSummary(builtins.object)
+     |  UserSummary(
+     |      slug: str | None,
+     |      display_name: str | None,
+     |      url: str | None = None,
+     |      avatar_url: str | None = None,
+     |      followers_count: int | None = None,
+     |      following_count: int | None = None,
+     |      followers_url: str | None = None,
+     |      following_url: str | None = None,
+     |      bio: str | None = None,
+     |      location: str | None = None,
+     |      website_url: str | None = None,
+     |      raw_text: str | None = None,
+     |      pronouns: str | None = None
+     |  ) -> None
+     |
+     |  Normalized summary for a Letterboxd member/user.
+     |
+     |  Methods defined here:
+     |
+     |  __eq__(self, other)
+     |      Return self==value.
+     |
+     |  __init__(
+     |      self,
+     |      slug: str | None,
+     |      display_name: str | None,
+     |      url: str | None = None,
+     |      avatar_url: str | None = None,
+     |      followers_count: int | None = None,
+     |      following_count: int | None = None,
+     |      followers_url: str | None = None,
+     |      following_url: str | None = None,
+     |      bio: str | None = None,
+     |      location: str | None = None,
+     |      website_url: str | None = None,
+     |      raw_text: str | None = None,
+     |      pronouns: str | None = None
+     |  ) -> None
+     |      Initialize self.  See help(type(self)) for accurate signature.
+     |
+     |  __replace__ = _replace(self, /, **changes) from dataclasses
+     |
+     |  __repr__(self)
+     |      Return repr(self).
+     |
+     |  uses_pronouns(self, pronouns: str) -> bool
+     |      Return whether this user has the requested established pronouns.
+     |
+     |  ----------------------------------------------------------------------
+     |  Data descriptors defined here:
+     |
+     |  avatar_url
+     |
+     |  bio
+     |
+     |  display_name
+     |
+     |  followers_count
+     |
+     |  followers_url
+     |
+     |  following_count
+     |
+     |  following_url
+     |
+     |  location
+     |
+     |  pronouns
+     |
+     |  raw_text
+     |
+     |  slug
+     |
+     |  url
+     |
+     |  website_url
+     |
+     |  ----------------------------------------------------------------------
+     |  Data and other attributes defined here:
+     |
+     |  __annotations__ = {'avatar_url': 'str | None', 'bio': 'str | None', 'd...
+     |
+     |  __dataclass_fields__ = {'avatar_url': Field(name='avatar_url',type='st...
+     |
+     |  __dataclass_params__ = _DataclassParams(init=True,repr=True,eq=True,or...
+     |
+     |  __hash__ = None
+     |
+     |  __match_args__ = ('slug', 'display_name', 'url', 'avatar_url', 'follow...
+
+FUNCTIONS
+    add_to_watchlist(session, lid: str, slug: Optional[str] = None) -> bool
+        Add a film to the user's watchlist.
+
+        lid  = Letterboxd short code, e.g. "Tywk"
+        slug = film slug, used only for Referer when available
+
+    batch_follow_users = follow_users(
+        session: Any,
+        users: list[FollowTarget],
+        *,
+        following: bool = True,
+        stop_after: int = -1,
+        retry_attempts: int = 3,
+        retry_backoff_seconds: float = 2.0,
+        timeout: float | None = None
+    ) -> tuple[list[FollowResult], list[FollowFailure]]
+        Apply a state to multiple members, collecting results and exceptions.
+
+        ``stop_after`` limits returned results, including responses that report an
+        unsuccessful action. Exceptions are collected separately and do not count
+        toward this limit. -1 means no limit.
+
+    batch_unfollow_users = unfollow_users(
+        session: Any,
+        users: list[FollowTarget],
+        *,
+        stop_after: int = -1,
+        retry_attempts: int = 3,
+        retry_backoff_seconds: float = 2.0,
+        timeout: float | None = None
+    ) -> tuple[list[FollowResult], list[FollowFailure]]
+        Unfollow an explicit list of members.
+
+    delete_comment(session: Any, comment_id: int | str) -> dict[str, Any]
+        Delete an existing Letterboxd review comment.
+
+        Args:
+            session:
+                Caller-supplied authenticated curl_cffi Session or compatible
+                LBoxdSession wrapper.
+            comment_id:
+                Numeric id from the ``viewingComment:{comment_id}`` identifier.
+
+        Returns:
+            Letterboxd's decoded JSON response unchanged.
+
+    delete_diary_entry(
+        session,
+        entry: DiaryEntryResult | int | str,
+        *,
+        referer: str = 'https://letterboxd.com/'
+    ) -> bool
+        Delete a Letterboxd diary/review entry.
+
+        Preferred:
+            delete_diary_entry(session, created_or_updated_result)
+
+        Also valid:
+            delete_diary_entry(session, 1358500807)
+            delete_diary_entry(session, "viewing:1358500807")
+
+        Not valid:
+            delete_diary_entry(session, "ePmttr")
+
+        Route:
+            POST /s/viewing:{viewing_id}/delete
+
+        Success signal:
+            302 redirect to a diary page.
+
+    determine_pronouns_for_users(
+        session,
+        user_list_url: str,
+        *,
+        user_start: int = 1,
+        user_pages: int | None = None,
+        activity_pages: int | None = 20,
+        verbose: bool = False
+    ) -> list[UserSummary]
+        Fetch users and establish their pronouns from their own activity feeds.
+
+        Only conservative Letterboxd activity templates tied to the actor are used.
+        Review/comment prose does not count as evidence. Existing pronouns on a
+        ``UserSummary`` are preserved and combined with activity evidence.
+
+        Review-like hydration is disabled because it is unrelated to pronoun
+        detection and would add unnecessary metadata requests.
+
+    edit_comment(session: Any, comment_id: int | str, comment: str) -> dict[str, Any]
+        Replace the text of an existing Letterboxd review comment.
+
+        Letterboxd's observed browser request uses POST rather than PATCH for this
+        mutation.
+
+        Args:
+            session:
+                Caller-supplied authenticated curl_cffi Session or compatible
+                LBoxdSession wrapper.
+            comment_id:
+                Numeric id from the ``viewingComment:{comment_id}`` identifier.
+            comment:
+                Replacement comment text.
+
+        Returns:
+            Letterboxd's decoded JSON response unchanged.
+
+    ensure_raw_session(
+        cookie_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+        auto: bool = True,
+        *,
+        username: str | None = None,
+        password: str | None = None,
+        anonymous: bool = False
+    ) -> requests.Session
+        Return the active authenticated or primed anonymous raw curl_cffi session.
+
+        This helper is provided for code that truly requires the underlying type.
+        Most callers should use ensure_session() and rely on LBoxdSession delegation.
+
+    ensure_session(
+        cookie_path: Path | str = PosixPath('/Users/bladerunner/.lb_session.json'),
+        auto: bool = True,
+        *,
+        username: str | None = None,
+        password: str | None = None,
+        anonymous: bool = False
+    ) -> LBoxdSession
+        Return an authenticated or permanently anonymous LBoxdSession.
+
+        Behavior:
+        - If anonymous=True, do not inspect cookie_path or prompt for credentials.
+        - If a valid cookie file exists, load it.
+        - Otherwise, if username and password are supplied, login via lb_login().
+        - Otherwise, when auto=True, prompt for username/password.
+        - Otherwise, raise.
+
+        This preserves the CLI/REPL convenience path while allowing non-interactive
+        callers to pass credentials directly.
+
+    extract_diary(html: str) -> list[DiaryEntry]
+        Extract diary viewings in page order, preserving repeat viewings.
+
+        Review text, tags, and aggregate watched/watchlist state remain unknown.
+        ``review_url`` records the review link when present; ``url`` records the
+        viewing link even when there is no written review. Ratings retain the
+        existing DiaryEntry integer 1–10 scale (zero/unrated becomes None).
+
+    fetch_activities(
+        session: Any,
+        url: str,
+        *,
+        start: int = 1,
+        pages: Optional[int] = 20,
+        verbose: bool = False,
+        include_raw_html: bool = False,
+        hydrate_likes: bool = True,
+        strict_hydration: bool = True,
+        metadata_batch_size: int = 100,
+        activity_filters: ActivityFilters = None,
+        activity_filter_preset: str = 'all',
+        include_all_friends_filters: bool | None = None,
+        request_timeout: float | None = 30.0
+    ) -> list[ActivityItem]
+        Fetch, parse, and optionally hydrate Letterboxd activity rows.
+
+    fetch_activity(
+        session: Any,
+        url: str,
+        *,
+        start: int = 1,
+        pages: Optional[int] = 20,
+        verbose: bool = False,
+        include_raw_html: bool = False,
+        hydrate_likes: bool = True,
+        strict_hydration: bool = True,
+        metadata_batch_size: int = 100,
+        activity_filters: ActivityFilters = None,
+        activity_filter_preset: str = 'all',
+        include_all_friends_filters: bool | None = None,
+        request_timeout: float | None = 30.0
+    ) -> list[ActivityItem]
+        Singular-name alias for :func:`fetch_activities`.
+
+        New code should use ``fetch_activities`` because the function returns a
+        collection and follows the naming convention used by ``fetch_films``,
+        ``fetch_reviews``, and ``fetch_users``.
+
+    fetch_comment_updates(session: Any, viewing_id: int | str, since: int | str) -> CommentCollection
+        Fetch comment-state changes after a known Letterboxd timestamp.
+
+        Letterboxd's observed delta endpoint returns an empty ``comment-list`` when
+        there are no changes and returns changed/new/deleted comment records when
+        state has advanced. Cursor advancement policy is intentionally left to the
+        caller.
+
+    fetch_comments_section(session: Any, viewing_id: int | str) -> CommentCollection
+        Fetch and parse the full comments-section snapshot for a viewing.
+
+        Uses the CSI endpoint observed on full review-page loads. The caller's
+        supplied session is used unchanged; this function does not create a session
+        or supply browser headers.
+
+    fetch_diary(
+        session,
+        url: str,
+        *,
+        start: int = 1,
+        pages: int | None = None,
+        verbose: bool = False
+    ) -> list[DiaryEntry]
+        Fetch diary pages with the supplied session and return DiaryEntry records.
+
+        ``url`` is a diary URL/path, including any sort/filter segments and query.
+        ``start`` is the first numbered page; ``pages=None`` reads to the end and
+        ``pages=0`` makes no requests. Review pages are not fetched: their links
+        are retained in ``review_url`` and review text remains unknown.
+
+    fetch_films(
+        session,
+        url: str,
+        *,
+        start: int = 1,
+        pages: Optional[int] = None,
+        verbose: bool = False
+    )
+        Fetch paginated Letterboxd film pages and return parsed films.
+
+    fetch_follower_users(
+        session,
+        *,
+        username: str | None = None,
+        start: int = 1,
+        pages: int | None = None,
+        verbose: bool = False
+    )
+        Fetch followers of ``username`` or of the signed-in user.
+
+    fetch_following_users(
+        session,
+        *,
+        username: str | None = None,
+        start: int = 1,
+        pages: int | None = None,
+        verbose: bool = False
+    )
+        Fetch users followed by ``username`` or by the signed-in user.
+
+    fetch_lids(
+        session,
+        url: str,
+        *,
+        start: int = 1,
+        pages: Optional[int] = None,
+        verbose: bool = False
+    )
+        Fetch paginated Letterboxd film pages and return film lids.
+
+    fetch_members(
+        session,
+        url: str,
+        *,
+        start: int = 1,
+        pages: int | None = None,
+        verbose: bool = False
+    )
+        Member-vocabulary alias for :func:`fetch_users`.
+
+    fetch_review_like_events(
+        session: Any,
+        url: str = 'https://letterboxd.com/activity/incoming/',
+        *,
+        start: int = 1,
+        pages: Optional[int] = 20,
+        verbose: bool = False,
+        only_own_reviews: bool = True,
+        include_raw_html: bool = False
+    ) -> list[ReviewReferenceActivity]
+        Fetch review-like events from an activity stream.
+
+        The default scans the signed-in incoming stream. With
+        ``only_own_reviews=True`` (the default), compact likes are retained only
+        when the review URL identifies the signed-in member as its owner.
+
+    fetch_review_liker_names(
+        session: Any,
+        url: str = 'https://letterboxd.com/activity/incoming/',
+        *,
+        start: int = 1,
+        pages: Optional[int] = 20,
+        verbose: bool = False,
+        only_own_reviews: bool = True
+    ) -> list[str]
+        Return unique review-liker display names in newest-first feed order.
+
+    fetch_review_likers(
+        session: Any,
+        url: str = 'https://letterboxd.com/activity/incoming/',
+        *,
+        start: int = 1,
+        pages: Optional[int] = 20,
+        verbose: bool = False,
+        only_own_reviews: bool = True
+    ) -> list[ReviewLiker]
+        Return unique members who liked matching reviews over ``pages`` pages.
+
+    fetch_reviews(
+        session,
+        url: str,
+        *,
+        start: int = 1,
+        pages: int | None = None,
+        verbose: bool = False,
+        want_likers: bool = False,
+        full_reviews: bool = False
+    ) -> list[ReviewSummary]
+        Fetch reviews from a detail page or a paginated listing.
+
+        With full_reviews=True, fetch the detail pages for listing cards. A card
+        whose detail is unavailable retains its listing data and isFullReview=False.
+
+    fetch_tags(
+        session,
+        url: str,
+        *,
+        pages: int | None = None,
+        verbose: bool = False
+    ) -> list[TagSummary]
+        Fetch tags from a full review URL or a mixed or tag-only search URL.
+
+    fetch_users(
+        session,
+        url: str,
+        *,
+        start: int = 1,
+        pages: int | None = None,
+        verbose: bool = False
+    )
+        Fetch paginated Letterboxd member pages and return UserSummary objects.
+
+    follow_user(session: Any, target: FollowTarget, **kwargs: Any) -> FollowResult
+        Follow one member.
+
+    follow_users(
+        session: Any,
+        users: list[FollowTarget],
+        *,
+        following: bool = True,
+        stop_after: int = -1,
+        retry_attempts: int = 3,
+        retry_backoff_seconds: float = 2.0,
+        timeout: float | None = None
+    ) -> tuple[list[FollowResult], list[FollowFailure]]
+        Apply a state to multiple members, collecting results and exceptions.
+
+        ``stop_after`` limits returned results, including responses that report an
+        unsuccessful action. Exceptions are collected separately and do not count
+        toward this limit. -1 means no limit.
+
+    get_csrf(session: requests.Session | LBoxdSession) -> str
+        Return the Letterboxd CSRF token.
+
+        For LBoxdSession, prefer the validated/cached convenience property. For raw
+        curl_cffi sessions, read the cookie directly. This avoids duplicating wrapper
+        state while preserving compatibility with raw-session internals.
+
+    get_review_like_states(
+        session: Any,
+        targets: Iterable[Any],
+        *,
+        referer: str = 'https://letterboxd.com/activity/',
+        batch_size: int = 100
+    ) -> dict[str, bool]
+        Return the signed-in viewer's current like state for review viewings.
+
+        Letterboxd's metadata endpoint returns only the requested ``viewing:<id>``
+        values currently liked by the signed-in user. Every requested value absent
+        from that list is therefore ``False``.
+
+        The returned mapping always uses canonical ``viewing:<id>`` keys.
+
+    get_signed_in_user(session: requests.Session | LBoxdSession) -> str
+        Return the logged-in Letterboxd username.
+
+        For LBoxdSession, prefer the validated/cached convenience property. For raw
+        curl_cffi sessions, read the cookie directly. This keeps the helper safe for
+        both public wrapper usage and lower-level login/bootstrap code.
+
+    get_watched_status(session, film_ids: List[int]) -> Dict[int, bool]
+        Batch watched-only convenience wrapper.
+
+    get_watchlist_status(session, film_ids: List[int]) -> Dict[int, bool]
+        Batch watchlist-only convenience wrapper.
+
+    hydrate_lids(
+        film_hydrator: FilmHydrator,
+        lids: Sequence[str],
+        *,
+        cleanup: Optional[bool] = None,
+        serial: Optional[bool] = False
+    ) -> List[FilmSummary] | list[dict]
+        Convenience function matching the desired high-level API:
+
+            hydrate_lids(film_hydrator, lids) -> list[FilmSummary]
+            hydrate_lids(film_hydrator, lids, serial=True) -> list[dict]
+
+    lb_session() -> requests.Session
+        Alias for new_session().
+
+    like_review(*args: Any, **kwargs: Any) -> Any
+        Like a review, promoting a reported rate limit to ``RateLimitError``.
+
+    new_session() -> requests.Session
+        Create a new curl_cffi session using the project's impersonation mode.
+
+    post_comment(session: Any, viewing_id: int | str, comment: str) -> dict[str, Any]
+        Post a comment to a Letterboxd review/viewing.
+
+        Args:
+            session:
+                Caller-supplied authenticated curl_cffi Session or compatible
+                LBoxdSession wrapper.
+            viewing_id:
+                Numeric Letterboxd viewing id used by the review comment endpoint.
+            comment:
+                Comment text to submit.
+
+        Returns:
+            Letterboxd's decoded JSON response unchanged.
+
+    rate_by_lid(
+        session,
+        lids: list[str],
+        rating: float,
+        delay: float = 0.75,
+        dry_run: bool = False
+    ) -> list[dict]
+        PATCH Letterboxd ratings for a list of Letterboxd film lids.
+
+        Args:
+            lids: list[str], e.g. ["1NTU", "2auI", "1w9q"]
+            rating: float, e.g. 0.5, 1.0, 4.5, 5.0
+            delay: seconds to wait between requests
+            dry_run: if True, print what would be sent without sending
+
+        Returns:
+            list[dict] result records
+
+    remove_from_watchlist(session, lid: str, slug: Optional[str] = None) -> bool
+        Remove a film from the user's watchlist.
+
+    resolve_user_slug(value: Any) -> str
+        Resolve a slug from a UserSummary-like object, path, URL, or raw slug.
+
+    save_diary_entry(
+        session,
+        film_or_production_id: HasLid | str,
+        *,
+        rating: float | int | None = None,
+        review_text: str | None = None,
+        tags: list[str] | tuple[str, ...] | None = None,
+        viewing_date: date | datetime | str | None = None,
+        rewatch: bool = False,
+        like: bool = False,
+        contains_spoilers: bool = False,
+        hydrate_viewing_id: bool = False
+    ) -> DiaryEntryResult
+        Create a Letterboxd diary entry.
+
+        Examples:
+            created = save_diary_entry(session, film, rating=3)
+
+            created = save_diary_entry(
+                session,
+                film.lid,
+                rating=3,
+                review_text="This is my review.",
+                tags=["sample", "tag with spaces"],
+                contains_spoilers=False,
+            )
+
+        Returns:
+            DiaryEntryResult, where:
+                result.entry_id is the API id for later PATCH updates.
+                result.url is the public review/diary URL.
+                result.viewing_id is optionally hydrated for deletion.
+
+    select_rated_viewings(
+        session: Any,
+        *,
+        url: str = 'https://letterboxd.com/activity/',
+        start_page: int = 1,
+        stop_page: int | None = None,
+        min_rating: float | str | None = None,
+        max_rating: float | str | None = None,
+        rating: float | str | None = None,
+        ratings: Iterable[float | str] | None = None,
+        include_unrated: bool = False,
+        include_reviews: bool = True,
+        include_diary_entries: bool = True,
+        activity_filter_preset: str = 'diary_reviews',
+        activity_filters: Any | None = None,
+        verbose: bool = False
+    ) -> RatingSelectionResult
+        Fetch review and diary/rated-viewing rows and return those in a rating range.
+
+        This is the primary function for the discovery use case. It handles both:
+
+        - activity pages such as ``https://letterboxd.com/activity/``; and
+        - non-activity review pages such as ``/{user}/reviews/`` or
+          ``/{user}/film/{film}/reviews/``.
+
+        Activity pages are fetched with the ``diary_reviews`` filter preset by
+        default, which asks Letterboxd only for ``diaryEntries=true`` and
+        ``reviews=true``. Compact social references such as "Alice liked Bob's
+        ★★★★ review of Film" are not returned by this selector because they parse
+        as ReviewReferenceActivity, not ReviewActivity or DiaryActivity.
+
+        Rating bounds are inclusive. With no rating arguments, all rated rows are
+        returned.
+
+    select_rating_range(
+        session: Any,
+        *,
+        url: str = 'https://letterboxd.com/activity/',
+        min_rating: float | str,
+        max_rating: float | str = 5.0,
+        start_page: int = 1,
+        stop_page: int | None = None,
+        include_reviews: bool = True,
+        include_diary_entries: bool = True,
+        activity_filter_preset: str = 'diary_reviews',
+        activity_filters: Any | None = None,
+        verbose: bool = False
+    ) -> RatingSelectionResult
+        Convenience name for inclusive rating-range discovery.
+
+    set_watched(session, film_id: int, watched: bool, slug: Optional[str] = None) -> bool
+        POST /s/film:{id}/watch/
+
+        Uses numeric film_id / uid, not lid.
+
+        Form body:
+            watched=true|false
+            __csrf=<csrf>
+
+    slugs_for_pronouns(users: Iterable[UserSummary], pronouns: str) -> list[str]
+        Return slugs for users whose established pronouns include ``pronouns``.
+
+    unfollow_user(session: Any, target: FollowTarget, **kwargs: Any) -> FollowResult
+        Unfollow one member.
+
+    unfollow_users(
+        session: Any,
+        users: list[FollowTarget],
+        *,
+        stop_after: int = -1,
+        retry_attempts: int = 3,
+        retry_backoff_seconds: float = 2.0,
+        timeout: float | None = None
+    ) -> tuple[list[FollowResult], list[FollowFailure]]
+        Unfollow an explicit list of members.
+
+    unlike_review(
+        session,
+        target: LikeTarget,
+        *,
+        referer: str = 'https://letterboxd.com/activity/'
+    ) -> LikeStateResult
+        Unlike a Letterboxd review/diary viewing.
+
+    update_diary_entry(
+        session,
+        entry: DiaryEntryResult | str,
+        *,
+        base_payload: dict[str, Any] | None = None,
+        rating: float | int | None | _Unset = <lboxdlib.actions.diary._Unset object at 0x1071c81a0>,
+        review_text: str | None | _Unset = <lboxdlib.actions.diary._Unset object at 0x1071c81a0>,
+        tags: list[str] | tuple[str, ...] | None | _Unset = <lboxdlib.actions.diary._Unset object at 0x1071c81a0>,
+        viewing_date: date | datetime | str | None | _Unset = <lboxdlib.actions.diary._Unset object at 0x1071c81a0>,
+        rewatch: bool | _Unset = <lboxdlib.actions.diary._Unset object at 0x1071c81a0>,
+        like: bool | _Unset = <lboxdlib.actions.diary._Unset object at 0x1071c81a0>,
+        contains_spoilers: bool | _Unset = <lboxdlib.actions.diary._Unset object at 0x1071c81a0>,
+        privacy_policy: str | None | _Unset = <lboxdlib.actions.diary._Unset object at 0x1071c81a0>,
+        referer: str = 'https://letterboxd.com/films/'
+    ) -> DiaryEntryResult
+        Update an existing Letterboxd diary entry.
+
+        Preferred:
+            updated = update_diary_entry(
+                session,
+                created,
+                review_text="Updated review.",
+                like=True,
+            )
+
+        Raw entry-id path:
+            updated = update_diary_entry(
+                session,
+                "ePmttr",
+                base_payload=created.payload,
+                like=True,
+            )
+
+        Important:
+            entry_id is the API log-entry id, not the numeric viewing id.
+
+    user_follows(
+        session: Any,
+        user: Any,
+        target: Any,
+        *,
+        pages: int | None = None,
+        verbose: bool = False,
+        retry_attempts: int = 3,
+        retry_backoff_seconds: float = 2.0
+    ) -> bool | None
+        Return whether ``user`` follows ``target``.
+
+        ``user`` and ``target`` may be slugs, profile URLs/paths, or UserSummary-like
+        objects exposing ``.slug`` and/or ``.url``.
+
+        If ``pages`` is None, scan until the end of ``user``'s following pages. If a
+        positive page limit is reached before finding ``target`` and before reaching
+        the final page, return None to indicate an unknown result.
+
+VERSION
+    1.0.6
+
+FILE
+    /Users/bladerunner/Projects/lboxdlib/src/lboxdlib/__init__.py
+
+

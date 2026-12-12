@@ -6,6 +6,7 @@ Uses an authenticated curl-cffi session and the provided auth utilities.
 
 import json
 import re
+import warnings
 from typing import Dict, List, Optional, Tuple, Union
 from urllib.parse import urljoin
 
@@ -41,6 +42,7 @@ class ListManager:
         self._username = None
         self._csrf_token = None
         self.map = {}
+        self.last_refresh_error = None
 
     @property
     def username(self) -> str:
@@ -70,6 +72,8 @@ class ListManager:
         Build a canonical Letterboxd list URL from one list record returned
         by /s/load-lists.
         """
+        if list_info.get("link"):
+            return urljoin(BASE_URL, list_info["link"])
         slug = list_info.get("slug")
         if not slug:
             raise ValueError(f"List info does not contain slug: {list_info}")
@@ -200,7 +204,8 @@ class ListManager:
             (public_lists, private_lists)
 
         Each list is a dict with keys such as:
-            id, name, description, filmCount, slug, etc.
+            id, name, numEntries, boxdItCode, link, position.
+        These are /s/load-lists records, not scraped ListSummary objects.
         """
         # Use a dummy filmId to fetch list data.
         resp = self.session.post(
@@ -208,9 +213,12 @@ class ListManager:
             data={"filmId": "2"},
             headers={"X-Requested-With": "XMLHttpRequest"},
         )
-        resp.raise_for_status()
+        from lboxdlib.fetchers.reading import ReadError, validate_read
+        validate_read(resp)
 
         data = resp.json()
+        if not isinstance(data, dict) or not all(isinstance(data.get(key), list) for key in ("publicLists", "privateLists")):
+            raise ReadError("Letterboxd did not return personal lists; sign in again", "AUTH_REQUIRED")
 
         if data.get("csrf"):
             self._csrf_token = data["csrf"]
@@ -302,49 +310,45 @@ class ListManager:
 
         lid = self._extract_lid_from_soup(soup)
 
-        title_el = soup.select_one("h1")
-        name = title_el.get_text(strip=True) if title_el else None
+        from lboxdlib.parsers.lists import extract_list
 
-        films = []
-
-        entries = soup.select("li.film-list-entry")
-
-        for index, entry in enumerate(entries):
-            poster = entry.select_one(
-                '.react-component[data-component-class="LazyPoster"]'
-            )
-
-            if not poster:
-                continue
-
-            film = {
+        details = extract_list(resp.text, url)
+        films = [
+            {
                 "index": index,
-                "filmId": poster.get("data-film-id") or entry.get("data-film-id"),
-                "film_name": entry.get("data-film-name"),
-                "film_year": entry.get("data-film-year"),
-                "film_slug": poster.get("data-item-slug"),
-                "film_url": urljoin(BASE_URL, poster.get("data-item-link", "")),
-                "owner_rating": entry.get("data-film-owner-rating"),
-                "average_rating": entry.get("data-film-average-rating"),
-                "length": entry.get("data-film-length"),
+                "list_index": entry.position,
+                "filmId": entry.film.filmId,
+                "film_name": entry.film.name,
+                "film_year": entry.film.releaseYear,
+                "film_slug": entry.film.slug,
+                "film_url": entry.film.url,
+                "owner_rating": None,
+                "average_rating": entry.film.rating,
+                "length": entry.film.runTime,
             }
-
-            raw_index = poster.get("data-list-index")
-            if raw_index is not None:
-                try:
-                    film["list_index"] = int(raw_index)
-                except ValueError:
-                    film["list_index"] = index
-            else:
-                film["list_index"] = index
-
-            films.append(film)
-
+            for index, entry in enumerate(details.entries)
+        ]
+        posters = {
+            int(poster["data-list-index"]): poster
+            for poster in soup.select('[data-component-class="LazyPoster"][data-list-index]')
+            if str(poster["data-list-index"]).isdigit()
+        }
+        for film in films:
+            poster = posters.get(film["list_index"])
+            if poster is not None:
+                entry = poster.find_parent(["li", "article"]) or poster
+                for key, attribute in (
+                    ("owner_rating", "data-film-owner-rating"),
+                    ("average_rating", "data-film-average-rating"),
+                    ("length", "data-film-length"),
+                ):
+                    if entry.get(attribute) is not None:
+                        film[key] = entry[attribute]
         return {
             "url": url,
             "slug": list_slug,
             "lid": lid,
-            "name": name,
+            "name": details.name,
             "films": films,
             "loaded": True,
         }
@@ -574,12 +578,29 @@ class ListManager:
                 "X-Requested-With": "XMLHttpRequest",
             },
         )
-        resp.raise_for_status()
+        from lboxdlib.fetchers.reading import ReadError, validate_read
 
+        validate_read(resp, protected=True)
         data = resp.json()
+        if not isinstance(data, dict) or data.get("result") is False or any(
+            message.get("type") == "Error"
+            for message in data.get("messages", []) if isinstance(message, dict)
+        ):
+            raise ReadError("Letterboxd rejected the list operation", "LIST_REJECTED")
 
-        self.refresh_list_in_map(list_slug)
-
+        # The PATCH has already succeeded. A secondary HTML/cache request must
+        # not hide its payload or make callers mistake it for a failed write.
+        self.last_refresh_error = None
+        try:
+            self.refresh_list_in_map(list_slug)
+        except Exception as error:
+            self.last_refresh_error = error
+            url = self._canonical_list_url(list_slug)
+            self.map.setdefault(url, {})["loaded"] = False
+            warnings.warn(
+                "List updated, but its local cache could not be refreshed",
+                RuntimeWarning, stacklevel=2,
+            )
         return data
 
     def remove_film_from_list(

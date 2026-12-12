@@ -33,7 +33,7 @@ def test_public_facades_expose_expected_names():
         "lists/__init__.py": ["ListManager", "FilmHydrator", "hydrate_lids"],
         "relationships.py": ["user_follows", "resolve_user_slug"],
         "workflows/__init__.py": ["batch_like_reviews", "unfollow_nonfollowers"],
-        "models/__init__.py": ["User", "Review", "RatedViewing"],
+        "models/__init__.py": ["MemberSummary", "ReviewSummary", "DiaryEntry"],
     }
     for rel, names in expected.items():
         text = read(rel)

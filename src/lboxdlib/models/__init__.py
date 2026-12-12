@@ -1,6 +1,7 @@
 """Domain/result models used throughout lboxdlib."""
 
 from lboxdlib.models.comments import Comment, CommentCollection
+from lboxdlib.models.lists import ListDetails, ListEntry, ListSummary, SearchPage
 from lboxdlib.models.tags import TagSummary
 from lboxdlib.models.typedefs import (
     BatchListOperationRequest,
@@ -26,6 +27,11 @@ from lboxdlib.models.typedefs import (
 )
 
 __all__ = [
+    "ListSummary",
+    "ListEntry",
+    "ListDetails",
+    "SearchPage",
+
     "SharePolicy",
     "Comment",
     "CommentCollection",

@@ -8,10 +8,9 @@ import lboxdlib
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_package_version_is_1_0_1_everywhere():
+def test_package_version_matches_release_metadata():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert data["project"]["version"] == "1.0.1"
-    assert lboxdlib.__version__ == "1.0.1"
+    assert data["project"]["version"] == lboxdlib.__version__
 
 
 def test_release_scripts_exist():

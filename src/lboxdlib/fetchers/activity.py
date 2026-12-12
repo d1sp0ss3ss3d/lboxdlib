@@ -421,7 +421,10 @@ def fetch_activity_html_pages(
             normalized_url,
             timeout=request_timeout,
         )
-        if hasattr(response, "raise_for_status"):
+        if is_signed_in_activity:
+            from lboxdlib.fetchers.reading import validate_read
+            validate_read(response, protected=True)
+        elif hasattr(response, "raise_for_status"):
             response.raise_for_status()
 
         visible_html = _response_text(response)
@@ -466,7 +469,10 @@ def fetch_activity_html_pages(
                 params=params,
                 timeout=request_timeout,
             )
-            if hasattr(response, "raise_for_status"):
+            if is_signed_in_activity:
+                from lboxdlib.fetchers.reading import validate_read
+                validate_read(response, protected=True)
+            elif hasattr(response, "raise_for_status"):
                 response.raise_for_status()
 
             html = _response_text(response)

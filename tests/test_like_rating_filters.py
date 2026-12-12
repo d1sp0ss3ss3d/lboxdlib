@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import inspect
+from importlib import import_module
 from types import SimpleNamespace
 
 import pytest
 
-import lboxdlib.modules.batch_like_reviews as batch
-import lboxdlib.modules.like_state as like_state
+from lboxdlib.actions import likes as like_state
+
+batch = import_module("lboxdlib.workflows.batch_like_reviews")
 
 
 def batch_candidate(

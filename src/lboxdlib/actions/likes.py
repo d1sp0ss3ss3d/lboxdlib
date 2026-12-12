@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import wraps
 import math
 from typing import Any, Iterable, Protocol
 from urllib.parse import urljoin
@@ -117,19 +118,6 @@ def is_rate_limit_error(exc: BaseException) -> bool:
         current = current.__cause__ or current.__context__
 
     return False
-
-
-def like_review(*args: Any, **kwargs: Any) -> Any:
-    """Like a review, promoting a reported rate limit to ``RateLimitError``."""
-
-    try:
-        return _like_review(*args, **kwargs)
-    except Exception as exc:
-        if is_rate_limit_error(exc):
-            raise RateLimitError(str(exc)) from exc
-        raise
-
-
 
 
 class HasViewingId(Protocol):
@@ -709,6 +697,18 @@ def _like_review(
     result = set_review_like_state(session, resolved_target, True, referer=referer)
     result.rating = rating
     return result
+
+
+# Keep the public name while exposing the delegated argument contract.
+@wraps(_like_review, assigned=("__doc__", "__annotations__"))
+def like_review(*args: Any, **kwargs: Any) -> LikeStateResult:
+    """Like a review, promoting a reported rate limit to ``RateLimitError``."""
+    try:
+        return _like_review(*args, **kwargs)
+    except Exception as exc:
+        if is_rate_limit_error(exc):
+            raise RateLimitError(str(exc)) from exc
+        raise
 
 
 def unlike_review(

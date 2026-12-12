@@ -18,13 +18,13 @@ from lboxdlib.fetch import (
     fetch_review_liker_names,
     fetch_review_likers,
 )
-from lboxdlib.modules.activity_from_page import (
+from lboxdlib.parsers.activity import (
     FollowActivity,
     ReviewActivity,
     ReviewReferenceActivity,
     extract_activity,
 )
-from lboxdlib.modules.activity_page_handling import activity_ajax_spec
+from lboxdlib.fetchers.activity import activity_ajax_spec
 
 
 LIKE_ROW_1 = """
@@ -130,34 +130,39 @@ class FakeSession:
             }
         )
         self.calls: list[tuple[str, list[tuple[str, str]], dict[str, str]]] = []
+        self.timeouts: list[float | None] = []
 
-    def get(self, url: str, params=None, headers=None):
+    def get(self, url: str, params=None, headers=None, *, timeout=None):
         params_list = list(params or [])
         header_dict = dict(headers or {})
         self.calls.append((url, params_list, header_dict))
+        self.timeouts.append(timeout)
 
         if url == "https://letterboxd.com/activity/incoming/":
             return FakeResponse(VISIBLE_PAGE)
         if url == "https://letterboxd.com/ajax/activity-pagination/viewer/incoming/":
             after = dict(params_list).get("after")
             return FakeResponse(SECOND_FRAGMENT if after else FIRST_FRAGMENT)
+        if url == "https://letterboxd.com/ajax/activity-pagination/viewer/":
+            return FakeResponse(FULL_REVIEW_ROW)
         raise AssertionError(f"Unexpected URL: {url}")
 
 
 
 
 class StreamDiscoverySession(FakeSession):
-    def get(self, url: str, params=None, headers=None):
+    def get(self, url: str, params=None, headers=None, *, timeout=None):
         params_list = list(params or [])
         header_dict = dict(headers or {})
         self.calls.append((url, params_list, header_dict))
+        self.timeouts.append(timeout)
 
-        if url == "https://letterboxd.com/activity/you/":
+        if url == "https://letterboxd.com/critic/activity/":
             return FakeResponse(
                 '<a class="load-more-activity" '
-                'data-url="/ajax/activity-pagination/viewer/observed-you-route/">More</a>'
+                'data-url="/ajax/activity-pagination/critic/observed-route/">More</a>'
             )
-        if url == "https://letterboxd.com/ajax/activity-pagination/viewer/observed-you-route/":
+        if url == "https://letterboxd.com/ajax/activity-pagination/critic/observed-route/":
             return FakeResponse(FULL_REVIEW_ROW)
         raise AssertionError(f"Unexpected URL: {url}")
 
@@ -165,10 +170,11 @@ class StreamDiscoverySession(FakeSession):
 
 
 class MainActivitySession(FakeSession):
-    def get(self, url: str, params=None, headers=None):
+    def get(self, url: str, params=None, headers=None, *, timeout=None):
         params_list = list(params or [])
         header_dict = dict(headers or {})
         self.calls.append((url, params_list, header_dict))
+        self.timeouts.append(timeout)
 
         if url == "https://letterboxd.com/activity/":
             return FakeResponse(
@@ -181,10 +187,11 @@ class MainActivitySession(FakeSession):
 
 
 class MemberActivitySession(FakeSession):
-    def get(self, url: str, params=None, headers=None):
+    def get(self, url: str, params=None, headers=None, *, timeout=None):
         params_list = list(params or [])
         header_dict = dict(headers or {})
         self.calls.append((url, params_list, header_dict))
+        self.timeouts.append(timeout)
 
         if url == "https://letterboxd.com/critic/activity/":
             return FakeResponse(
@@ -196,6 +203,15 @@ class MemberActivitySession(FakeSession):
 
 
 class IncomingActivityTests(unittest.TestCase):
+    def test_fetch_forwards_the_requested_timeout(self) -> None:
+        session = FakeSession()
+        fetch_activities(
+            session, "https://letterboxd.com/activity/incoming/",
+            pages=1, hydrate_likes=False, request_timeout=5.0,
+        )
+        self.assertIn(5.0, session.timeouts)
+        self.assertTrue(all(value is None or value == 5.0 for value in session.timeouts))
+
     def test_incoming_rows_are_typed(self) -> None:
         items = extract_activity(FIRST_FRAGMENT, hydrate_likes=False)
         self.assertIsInstance(items[0], ReviewReferenceActivity)
@@ -239,26 +255,21 @@ class IncomingActivityTests(unittest.TestCase):
         )
         self.assertEqual(len(items), 3)
 
-        first_ajax = session.calls[1]
+        self.assertEqual(len(session.calls), 2)
+        first_ajax = session.calls[0]
         self.assertEqual(
             first_ajax[0],
             "https://letterboxd.com/ajax/activity-pagination/viewer/incoming/",
         )
-        self.assertEqual(first_ajax[1], [("__csrf", "current-token")])
-        self.assertEqual(first_ajax[2]["X-Requested-With"], "XMLHttpRequest")
-        self.assertEqual(
-            first_ajax[2]["Content-Type"],
-            "application/x-www-form-urlencoded; charset=UTF-8",
-        )
-        self.assertEqual(
-            first_ajax[2]["Referer"],
-            "https://letterboxd.com/activity/incoming/",
-        )
+        self.assertEqual(first_ajax[1], [])
+        # Current activity GETs use browser impersonation, without CSRF query
+        # parameters or manually supplied browser header overrides.
+        self.assertEqual(first_ajax[2], {})
 
-        second_ajax = session.calls[2]
+        second_ajax = session.calls[1]
         self.assertEqual(
             second_ajax[1],
-            [("after", "150"), ("__csrf", "current-token")],
+            [("after", "150")],
         )
 
     def test_review_liker_helpers_return_unique_names_and_counts(self) -> None:
@@ -273,7 +284,7 @@ class IncomingActivityTests(unittest.TestCase):
 
 
 
-    def test_main_activity_shell_falls_back_to_following_ajax(self) -> None:
+    def test_main_activity_uses_ajax_first_following_stream(self) -> None:
         session = MainActivitySession()
         items = fetch_activities(
             session,
@@ -283,12 +294,13 @@ class IncomingActivityTests(unittest.TestCase):
         )
         self.assertEqual(len(items), 1)
         self.assertIsInstance(items[0], ReviewActivity)
-        params = session.calls[1][1]
+        self.assertEqual(len(session.calls), 1)
+        params = session.calls[0][1]
         self.assertIn(("reviews", "true"), params)
         self.assertIn(("diaryEntries", "true"), params)
-        self.assertEqual(params[-1], ("__csrf", "current-token"))
+        self.assertFalse(any(key == "__csrf" for key, _ in params))
         self.assertEqual(
-            session.calls[1][0],
+            session.calls[0][0],
             "https://letterboxd.com/ajax/activity-pagination/viewer/following/",
         )
 
@@ -304,11 +316,22 @@ class IncomingActivityTests(unittest.TestCase):
         self.assertIsInstance(items[0], ReviewActivity)
         self.assertEqual(len(session.calls), 1)
 
-    def test_you_stream_prefers_observed_load_more_endpoint(self) -> None:
+    def test_you_stream_uses_member_style_ajax_first_endpoint(self) -> None:
+        session = FakeSession()
+        items = fetch_activities(
+            session, "https://letterboxd.com/activity/you/", pages=1, hydrate_likes=False,
+        )
+        self.assertEqual(len(items), 1)
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(session.calls[0], (
+            "https://letterboxd.com/ajax/activity-pagination/viewer/", [], {},
+        ))
+
+    def test_member_stream_prefers_observed_load_more_endpoint(self) -> None:
         session = StreamDiscoverySession()
         items = fetch_activities(
             session,
-            "https://letterboxd.com/activity/you/",
+            "https://letterboxd.com/critic/activity/",
             pages=1,
             hydrate_likes=False,
         )
@@ -316,13 +339,11 @@ class IncomingActivityTests(unittest.TestCase):
         self.assertIsInstance(items[0], ReviewActivity)
         self.assertEqual(
             session.calls[1][0],
-            "https://letterboxd.com/ajax/activity-pagination/viewer/observed-you-route/",
+            "https://letterboxd.com/ajax/activity-pagination/critic/observed-route/",
         )
-        self.assertEqual(session.calls[1][1], [("__csrf", "current-token")])
-        self.assertEqual(
-            session.calls[1][2]["Referer"],
-            "https://letterboxd.com/activity/you/",
-        )
+        self.assertEqual(session.calls[1][1], [])
+        self.assertEqual(activity_ajax_spec(session, "https://letterboxd.com/critic/activity/").referer,
+                         "https://letterboxd.com/critic/activity/")
 
     def test_explicit_incoming_ajax_url_keeps_correct_referrer(self) -> None:
         spec = activity_ajax_spec(

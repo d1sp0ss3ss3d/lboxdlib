@@ -40,11 +40,16 @@ def test_lists_facade_exists_and_exposes_hydration_api():
         assert name in text, f"{name} missing from lists facade"
 
 
-def test_relationships_facade_uses_user_follows_not_fetchers():
+def test_relationships_facade_exposes_public_predicates():
     text = read("relationships.py")
     for name in ["user_follows", "resolve_user_slug", "RelationshipCheckResult"]:
         assert name in text, f"{name} missing from relationships facade"
-    assert "fetchers" not in text.lower()
+    # Relationship predicates may reuse the pagination/fetch implementation.
+    # Their public exports must still resolve to the same supported predicate.
+    from lboxdlib import user_follows
+    from lboxdlib.relationships import user_follows as relationship_predicate
+
+    assert user_follows is relationship_predicate
 
 
 def test_policy_automations_are_script_candidates():

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from importlib import import_module
 from types import SimpleNamespace
 
 from lboxdlib.parsers.activity import (
@@ -9,8 +10,9 @@ from lboxdlib.parsers.activity import (
     ReviewReferenceActivity,
     extract_activity,
 )
-from lboxdlib.modules import rated_viewing_selector as selector_impl
 from lboxdlib.select import select_rated_viewings
+
+selector_impl = import_module("lboxdlib.selectors.rated_viewings")
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
