@@ -101,6 +101,153 @@ def test_list_scan_rejects_repeated_positions_and_invalid_pages():
         letterboxd_url("https://letterboxd.com.evil.invalid/alice/list/foo/")
 
 
+FAVES = "https://letterboxd.com/alice/list/faves/"
+
+
+def grid_html(*indexes, next_page=None):
+    """A grid page: bare posters, no entry wrappers and no notes."""
+    next_link = (
+        '<div class="pagination"><div class="paginate-nextprev">'
+        f'<a class="next" href="/alice/list/faves/page/{next_page}/">Next</a></div></div>'
+        if next_page
+        else ""
+    )
+    posters = "".join(f"<li>{poster(index=index)}</li>" for index in indexes)
+    return f'<h1 class="title-1">Favourites</h1><ul>{posters}</ul>{next_link}'
+
+
+def refused():
+    response = Response("<title>Just a moment...</title>", status=403)
+    response.headers = {"cf-mitigated": "challenge"}
+    return response
+
+
+def read(responses, url="/alice/list/faves/", **kwargs):
+    session = Session(responses)
+    details = fetch_list(session, url, **kwargs)
+    return details, [called.removeprefix(FAVES) for called, _ in session.calls]
+
+
+def positions(details):
+    return [entry.position for entry in details.entries]
+
+
+def test_detail_read_reports_notes_available():
+    details, calls = read([Response(list_html())])
+    assert calls == ["detail/"]
+    assert details.notes_available
+    assert details.to_dict()["notes_available"] is True
+    assert details.to_dict()["entries"][0]["notes_available"] is True
+
+
+def test_refused_first_page_reads_whole_list_from_grid():
+    details, calls = read(
+        [refused(), Response(grid_html(0, 1, next_page=2)), Response(grid_html(2))], pages=None
+    )
+    # The refused page is not retried and no further detail page is requested.
+    assert calls == ["detail/", "", "page/2/"]
+    assert positions(details) == [0, 1, 2]
+    assert details.complete
+    assert details.url == FAVES
+    assert details.pages_fetched == 2
+    assert not details.notes_available
+    assert details.to_dict()["notes_available"] is False
+
+
+def test_refused_later_page_keeps_notes_already_read_when_grid_lines_up():
+    details, calls = read(
+        [
+            Response(list_html(next_page=True)),
+            refused(),
+            Response(grid_html(1, next_page=3)),
+            Response(grid_html(2)),
+        ],
+        pages=None,
+    )
+    assert calls == ["detail/", "detail/page/2/", "page/2/", "page/3/"]
+    assert positions(details) == [0, 1, 2]
+    assert details.entries[0].notes == "Entry 0"
+    assert [entry.notes_available for entry in details.entries] == [True, False, False]
+    assert not details.notes_available
+
+
+@pytest.mark.parametrize("misaligned", [(0,), (2, 3), ()])
+def test_refused_later_page_rereads_from_grid_when_pages_do_not_line_up(misaligned):
+    details, calls = read(
+        [
+            Response(list_html(next_page=True)),
+            refused(),
+            Response(grid_html(*misaligned)),
+            Response(grid_html(0, 1, next_page=2)),
+            Response(grid_html(2, 3)),
+        ],
+        pages=None,
+    )
+    assert calls == ["detail/", "detail/page/2/", "page/2/", "", "page/2/"]
+    assert positions(details) == [0, 1, 2, 3]
+    assert details.pages_fetched == 2
+    assert not any(entry.notes_available for entry in details.entries)
+
+
+def test_refused_read_started_on_a_later_page_does_not_guess_at_misaligned_grid():
+    session = Session(
+        [
+            Response(list_html(index=5).replace("</body>", """<div class="pagination">
+            <div class="paginate-nextprev"><a class="next" href="/alice/list/faves/detail/page/3/">
+            </a></div></div></body>""")),
+            refused(),
+            Response(grid_html(9)),
+        ]
+    )
+    with pytest.raises(ReadError, match="does not continue") as caught:
+        fetch_list(session, FAVES + "detail/page/2/", pages=None)
+    assert caught.value.code == "ACCESS_DENIED"
+
+
+def test_refused_bounded_reads_resume_on_the_grid():
+    first, calls = read([refused(), Response(grid_html(0, 1, next_page=2))], pages=1)
+    assert calls == ["detail/", ""]
+    assert positions(first) == [0, 1]
+    assert not first.complete
+    assert first.next_url == FAVES + "page/2/"
+    second, calls = read([Response(grid_html(2))], first.next_url, pages=1)
+    assert calls == ["page/2/"]
+    assert positions(second) == [2]
+    assert second.complete
+
+
+def test_bounded_detail_read_can_resume_after_a_refusal():
+    first, _ = read([Response(list_html(next_page=True))], pages=1)
+    assert first.next_url == FAVES + "detail/page/2/"
+    second, calls = read([refused(), Response(grid_html(1))], first.next_url, pages=1)
+    assert calls == ["detail/page/2/", "page/2/"]
+    assert positions(second) == [1]
+    assert not second.notes_available
+
+
+def test_fallback_keeps_the_query():
+    _, calls = read([refused(), Response(grid_html(0))], FAVES + "?filters=hide-watched")
+    assert calls == ["detail/?filters=hide-watched", "?filters=hide-watched"]
+
+
+@pytest.mark.parametrize("status,code", [(429, "RATE_LIMIT"), (401, "AUTH_REQUIRED")])
+@pytest.mark.parametrize("before", [[], [refused]])
+def test_other_list_errors_still_raise(status, code, before):
+    session = Session([make() for make in before] + [Response("", status=status)])
+    with pytest.raises(ReadError) as caught:
+        fetch_list(session, FAVES)
+    assert caught.value.code == code
+    assert len(session.calls) == len(before) + 1
+
+
+def test_refused_grid_page_raises():
+    session = Session([refused(), refused()])
+    with pytest.raises(ReadError) as caught:
+        fetch_list(session, FAVES)
+    assert caught.value.code == "ACCESS_DENIED"
+    assert len(session.calls) == 2
+
+
 def test_missing_title_is_not_an_empty_list():
     with pytest.raises(ValueError, match="list title"):
         fetch_list(Session([Response("<h1>Sign in</h1>")]), "/alice/list/faves/")

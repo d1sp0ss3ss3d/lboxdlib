@@ -128,7 +128,20 @@ returns `ListDetails` with title, owner, HTML/text description, ranked state and
 ordered `ListEntry` records. Each entry retains its zero-based source position,
 partial `FilmSummary`, and HTML/text notes. `pages=None` exhausts the list;
 `next_url` identifies a bounded read's continuation. Repeated films remain
-separate list occurrences. `fetch_lists` returns a `SearchPage` of `ListSummary`
+separate list occurrences.
+
+`fetch_list` reads detail pages, which carry notes. When Letterboxd refuses one
+(`ACCESS_DENIED`), it moves to the ordinary grid pages without retrying the
+refused page. Grid pages have the same entries and positions but no notes, so
+check `notes_available` on the result or an entry before treating `notes=None` as
+"no note". If a grid page does not line up with detail pages already read, the
+list is reread from the grid; a read that started on a later detail page raises
+`ACCESS_DENIED` instead. A `next_url` for a later grid page stays on the grid.
+Continuing from a later detail page that is refused on the first request assumes
+both page kinds hold the same number of entries; check that the first position
+follows the last one you have. Rate limits and sign-in errors always raise.
+
+`fetch_lists` returns a `SearchPage` of `ListSummary`
 records from member list pages. These read models are separate from `ListRecord`
 and list-command payloads. Fetch and parser operations are also exported through
 `lboxdlib.fetch` and `lboxdlib.parse`.

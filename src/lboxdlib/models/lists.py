@@ -84,6 +84,8 @@ class ListEntry:
     notes: str | None = None
     notes_html: str | None = None
     entry_id: str | None = None
+    # False when the source page omits notes, so notes=None means unknown, not absent.
+    notes_available: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return {**asdict(self), "film": self.film.to_dict()}
@@ -100,9 +102,15 @@ class ListDetails(ListSummary):
     def complete(self) -> bool:
         return self.next_url is None
 
+    @property
+    def notes_available(self) -> bool:
+        """False when any loaded entry came from a page that does not show notes."""
+        return all(entry.notes_available for entry in self.entries)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             **asdict(self),
             "entries": [e.to_dict() for e in self.entries],
             "complete": self.complete,
+            "notes_available": self.notes_available,
         }

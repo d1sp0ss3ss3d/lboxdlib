@@ -117,14 +117,16 @@ def extract_list(html: str, url: str) -> ListDetails:
                 node.get("data-object-id") or node.get("id"),
             )
         )
-    # Grid pages do not include entry wrappers. Detailed pages are preferred by fetch_list.
+    # Grid pages have neither entry wrappers nor notes. fetch_list prefers detailed pages.
     if not result.entries:
         for poster in soup.select('[data-component-class="LazyPoster"][data-list-index]'):
             if is_list_preview_lazy_poster(poster):
                 continue
             films = extract_films(str(poster))
             if len(films) == 1:
-                result.entries.append(ListEntry(int(poster["data-list-index"]), films[0]))
+                result.entries.append(
+                    ListEntry(int(poster["data-list-index"]), films[0], notes_available=False)
+                )
     return result
 
 
