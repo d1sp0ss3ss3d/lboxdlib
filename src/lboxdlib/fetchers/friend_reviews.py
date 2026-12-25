@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import unquote, urlencode, urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -15,6 +15,22 @@ from lboxdlib.models.lists import SearchPage
 from lboxdlib.models.typedefs import ReviewSummary
 from lboxdlib.parsers.activity import ReviewActivity, extract_activity
 from lboxdlib.parsers.reviews import _film_context_from_page, extract_reviews
+
+
+def _is_film_friend_reviews_path(path: str, film_slug: str, username: str) -> bool:
+    """Whether a path lists the selected film's reviews by this member's friends."""
+    if any(unquote(part) in {".", ".."} for part in path.split("/")):
+        return False
+    if path.startswith(
+        (f"/film/{film_slug}/reviews/", f"/csi/film/{film_slug}/friend-reviews/")
+    ):
+        return True
+    # The full listing lives under the signed-in member. Usernames are
+    # case-insensitive, and links use the lowercase form.
+    member, _, rest = path.removeprefix("/").partition("/")
+    return member.lower() == username.lower() and rest.startswith(
+        f"friends/film/{film_slug}/reviews/"
+    )
 
 
 def fetch_friend_reviews(
@@ -110,8 +126,8 @@ def fetch_friend_reviews(
         while current:
             if current in visited:
                 raise ReadError("Friends' review pagination repeated a page")
-            if not urlsplit(current).path.startswith(
-                (f"/film/{slug[1]}/reviews/", f"/csi/film/{slug[1]}/friend-reviews/")
+            if not _is_film_friend_reviews_path(
+                urlsplit(current).path, slug[1], session.signed_in_user
             ):
                 raise ValueError("Friends' review continuation left the selected film")
             visited.add(current)

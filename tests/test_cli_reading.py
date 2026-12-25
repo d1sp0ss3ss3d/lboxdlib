@@ -372,6 +372,97 @@ def test_film_friend_reviews_follow_csi_more_and_preserve_numbered_url():
     assert len(session.calls) == 3
 
 
+FRIEND_FILM_SHELL = '<div data-src="/csi/film/great-film/friend-reviews/?esiAllowUser=true"></div>'
+FRIEND_FILM_ROUTE = "/me/friends/film/great-film/reviews/by/activity/"
+
+
+def friend_review_html(viewing, next_href=None):
+    html = (Path(__file__).parent / "fixtures/activity_review_entry.html").read_text()
+    html = html.replace("/friend/film/great-film/", f"/friend/film/great-film/{viewing}/")
+    if next_href:
+        html += (
+            '<div class="pagination"><div class="paginate-nextprev">'
+            f'<a class="next" href="{next_href}">Next</a></div></div>'
+        )
+    return html
+
+
+def friend_preview_html(more_href, viewing=1):
+    return f'<h2><a href="{more_href}">More</a></h2>' + friend_review_html(viewing)
+
+
+@pytest.mark.parametrize("username", ["me", "Me"])
+def test_film_friend_reviews_follow_signed_in_member_route(username):
+    page_two = FRIEND_FILM_ROUTE + "page/2/"
+    session = Session(
+        [
+            Response(FRIEND_FILM_SHELL),
+            Response(friend_preview_html(FRIEND_FILM_ROUTE)),
+            Response(friend_review_html(1, next_href=page_two)),
+            Response(friend_review_html(2)),
+        ]
+    )
+    session.signed_in_user = username
+    result = fetch_friend_reviews(session, film_url="/film/great-film/", pages=None)
+    # Viewing 1 is in both the preview and the full listing.
+    assert [item.reviewUrl.rsplit("/", 2)[1] for item in result.items] == ["1", "2"]
+    assert result.pages_fetched == 3
+    assert result.next_url is None
+    assert [url for url, _ in session.calls[2:]] == [
+        "https://letterboxd.com" + FRIEND_FILM_ROUTE,
+        "https://letterboxd.com" + page_two,
+    ]
+
+
+def test_film_friend_reviews_resume_on_signed_in_member_route():
+    page_two = FRIEND_FILM_ROUTE + "page/2/"
+    first = fetch_friend_reviews(
+        Session([Response(FRIEND_FILM_SHELL), Response(friend_preview_html(FRIEND_FILM_ROUTE))]),
+        film_url="/film/great-film/",
+    )
+    assert first.next_url == "https://letterboxd.com" + FRIEND_FILM_ROUTE
+    session = Session(
+        [Response(FRIEND_FILM_SHELL), Response(friend_review_html(2, next_href=page_two))]
+    )
+    second = fetch_friend_reviews(session, film_url="/film/great-film/", next_url=first.next_url)
+    assert session.calls[1][0] == first.next_url
+    assert second.items[0].reviewUrl.endswith("/2/")
+    assert second.next_url == "https://letterboxd.com" + page_two
+
+
+@pytest.mark.parametrize("resume", [False, True])
+@pytest.mark.parametrize(
+    "target",
+    [
+        "/me/friends/film/other-film/reviews/by/activity/",
+        "/me/friends/film/great-film-2/reviews/by/activity/",
+        "/someone/friends/film/great-film/reviews/by/activity/",
+        "/me/film/great-film/reviews/by/activity/",
+        "/x/me/friends/film/great-film/reviews/",
+        "/film/other-film/reviews/",
+        "/me/friends/film/great-film/reviews/../../other-film/reviews/",
+        "https://letterboxd.com/me/friends/film/great-film/reviews/../../other-film/reviews/",
+        "/me/friends/film/great-film/reviews/%2e%2e/%2E%2e/other-film/reviews/",
+        "https://example.com/me/friends/film/great-film/reviews/by/activity/",
+        "//example.com/me/friends/film/great-film/reviews/by/activity/",
+    ],
+)
+def test_film_friend_reviews_reject_foreign_continuations(target, resume):
+    responses = [Response(FRIEND_FILM_SHELL)]
+    if not resume:
+        responses.append(Response(friend_preview_html(target)))
+    session = Session(responses)
+    with pytest.raises(ValueError, match="left the selected film|Use a Letterboxd URL"):
+        fetch_friend_reviews(
+            session,
+            film_url="/film/great-film/",
+            pages=None,
+            next_url=target if resume else None,
+        )
+    # The rejected page is never requested.
+    assert len(session.calls) == len(responses)
+
+
 def test_expired_private_activity_read_is_not_an_empty_friend_feed():
     session = Session([Response("Sign in", url="https://letterboxd.com/sign-in/")])
     with pytest.raises(ReadError) as caught:
